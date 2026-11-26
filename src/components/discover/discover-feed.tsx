@@ -11,6 +11,7 @@ import {
   NativeSyntheticEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
+import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import {
   Bookmark,
   BookmarkCheck,
@@ -24,7 +25,7 @@ import { useItems, INITIAL_ITEMS } from '../../hooks/useItems';
 import { normalizeUrl } from '../../services/duplicate';
 import { fetchPreviewImage } from '../../services/scraper';
 import { timeAgo } from '../../utils/date';
-import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
+import { tabBarHidden, useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import {
   buildInterests,
   fetchDiscoverFeed,
@@ -42,6 +43,10 @@ import {
 
 const SAMPLE_IDS = new Set(INITIAL_ITEMS.map((i) => i.id));
 const SHOW_TOP_AFTER_PX = 900;
+/** Sits just above the floating tab bar (bottom 24 + height 76 + 24 gap). */
+const BACK_TO_TOP_BOTTOM = 124;
+/** How far it drops when the tab bar slides away, leaving a small bottom margin. */
+const BACK_TO_TOP_DROP = 100;
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -288,6 +293,18 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
     [items]
   );
 
+  // Follows the tab bar: rests above it, drops down while it is hidden
+  const backToTopStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: withTiming(tabBarHidden.value * BACK_TO_TOP_DROP, {
+          duration: 220,
+          easing: Easing.out(Easing.quad),
+        }),
+      },
+    ],
+  }));
+
   const scrollToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
 
   const onScroll = useCallback(
@@ -502,7 +519,11 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
       />
       {showTop && (
-        <View pointerEvents="box-none" className="absolute left-0 right-0 bottom-28 items-center">
+        <Animated.View
+          pointerEvents="box-none"
+          className="absolute left-0 right-0 items-center"
+          style={[{ bottom: BACK_TO_TOP_BOTTOM }, backToTopStyle]}
+        >
           <TouchableOpacity
             onPress={scrollToTop}
             activeOpacity={0.85}
@@ -513,7 +534,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
             <ArrowUp color="#FFFFFF" size={16} />
             <Text className="text-white text-xs font-semibold">Back to top</Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       )}
     </View>
   );
