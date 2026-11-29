@@ -51,6 +51,33 @@ export function fitBounds(bounds: Bounds, width: number, height: number): Viewpo
   return { ...view, x: view.x - bounds.x * view.scale, y: view.y - bounds.y * view.scale };
 }
 
+/**
+ * Moves and shrinks (or slightly enlarges) positions to sit centered in a box,
+ * at least `padding` from its edges. Their arrangement stays the same.
+ */
+export function fitPoints(
+  points: ReadonlyMap<string, { x: number; y: number }>,
+  width: number,
+  height: number,
+  padding: number
+): Map<string, { x: number; y: number }> {
+  const area = boundsOf([...points.values()], 0);
+  const scale = Math.min(
+    (width - padding * 2) / Math.max(area.width, 1),
+    (height - padding * 2) / Math.max(area.height, 1),
+    1.2 // keep small graphs from being stretched to the edges
+  );
+  return new Map(
+    [...points].map(([id, p]) => [
+      id,
+      {
+        x: width / 2 + (p.x - area.x - area.width / 2) * scale,
+        y: height / 2 + (p.y - area.y - area.height / 2) * scale,
+      },
+    ])
+  );
+}
+
 /** Zooming out stops a little past the point where everything is visible. */
 export const minScaleFor = (fitScale: number) => Math.min(fitScale, 1) * 0.6;
 

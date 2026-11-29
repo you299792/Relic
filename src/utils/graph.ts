@@ -111,38 +111,6 @@ function simulate(nodeIds: string[], edges: GraphEdge[], linkDistance: number, n
   };
 }
 
-/**
- * Positions every node inside a `width` x `height` box, at least `padding` from
- * the edges. The layout is computed once; d3-force gives the same result for the
- * same input, so the graph doesn't jump around between visits.
- */
-export function layoutGraph(
-  nodeIds: string[],
-  edges: GraphEdge[],
-  width: number,
-  height: number,
-  padding: number
-): Map<string, Point> {
-  const { nodes, minX, maxX, minY, maxY } = simulate(nodeIds, edges, 60, 18);
-
-  // Scale and center the result to fit the box
-  const scale = Math.min(
-    (width - padding * 2) / Math.max(maxX - minX, 1),
-    (height - padding * 2) / Math.max(maxY - minY, 1),
-    1.6 // keep small graphs from being stretched to the edges
-  );
-
-  return new Map(
-    nodes.map((n) => [
-      n.id,
-      {
-        x: width / 2 + ((n.x ?? 0) - (minX + maxX) / 2) * scale,
-        y: height / 2 + ((n.y ?? 0) - (minY + maxY) / 2) * scale,
-      },
-    ])
-  );
-}
-
 export interface WorldLayout {
   positions: Map<string, Point>;
   width: number;
@@ -150,8 +118,8 @@ export interface WorldLayout {
 }
 
 /**
- * Like `layoutGraph`, but nothing is squeezed into a box: nodes keep roomy
- * spacing and the drawing area grows with the graph. Used where it can be zoomed.
+ * The automatic layout. Nodes keep roomy spacing, and the drawing area grows
+ * with the graph. It is computed once, and the same input gives the same result.
  */
 export function layoutWorld(nodeIds: string[], edges: GraphEdge[], padding: number): WorldLayout {
   const { nodes, minX, maxX, minY, maxY } = simulate(nodeIds, edges, 100, 34);

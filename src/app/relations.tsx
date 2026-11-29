@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Boxes, ChevronRight, Link2, Maximize2, Unlink, Waypoints } from 'lucide-react-native';
 import { useItems } from '../hooks/useItems';
 import { useItemLinks } from '../hooks/useItemLinks';
+import { useGraphPositions } from '../hooks/useGraphPositions';
 import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
 import { CATEGORY_COLORS, NetworkGraph } from '../components/relations/network-graph';
 import { getTypeMeta } from '../components/items/type-meta';
@@ -36,6 +37,7 @@ export default function RelationsScreen() {
   const { items } = useItems();
   const { links } = useItemLinks();
   const graph = buildGraph(items, links);
+  const savedPositions = useGraphPositions();
 
   const linkedPercent = items.length > 0 ? Math.round((graph.nodes.length / items.length) * 100) : 0;
 
@@ -121,7 +123,12 @@ export default function RelationsScreen() {
             </View>
           ) : (
             <>
-              <NetworkGraph graph={graph} height={GRAPH_HEIGHT} />
+              {/* Keeps its space while the saved arrangement loads */}
+              {savedPositions ? (
+                <NetworkGraph graph={graph} height={GRAPH_HEIGHT} saved={savedPositions} />
+              ) : (
+                <View style={{ height: GRAPH_HEIGHT }} />
+              )}
               <View className="flex-row justify-center gap-4 border-t border-slate-100 py-3">
                 {LEGEND.map(({ category, label }) => (
                   <View key={category} className="flex-row items-center gap-1.5">

@@ -114,16 +114,16 @@ export function ZoomableGraph({
   const offsetY = useSharedValue(0);
   const scale = useSharedValue(1);
 
-  // Start fitted. Fit again if the screen width changes, or if the automatic layout
-  // rearranges the nodes. A saved arrangement stays where you were looking, and
+  // Start fitted. Fit again if the screen width changes, if the automatic layout
+  // rearranges the nodes, or on reset. A saved arrangement stays where you were looking, and
   // height-only changes (the search keyboard) never reset the zoom.
-  const fittedFor = useRef({ width: 0, layout: '' });
+  const fittedFor = useRef({ width: 0, layout: '', hadSaved: false });
   useEffect(() => {
     if (!fit) return;
     const last = fittedFor.current;
     const widthChanged = last.width !== size.width;
-    const rearranged = !hasSaved && last.layout !== layoutKey;
-    fittedFor.current = { width: size.width, layout: layoutKey };
+    const rearranged = !hasSaved && (last.layout !== layoutKey || last.hadSaved);
+    fittedFor.current = { width: size.width, layout: layoutKey, hadSaved: hasSaved };
     if (!widthChanged && !rearranged) return;
     offsetX.set(fit.x);
     offsetY.set(fit.y);

@@ -1,12 +1,16 @@
 import React, { useCallback, useState } from 'react';
-import { BackHandler, Keyboard, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, BackHandler, Keyboard, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Waypoints, X } from 'lucide-react-native';
+import { RotateCcw, Waypoints, X } from 'lucide-react-native';
 import { useItems } from '../hooks/useItems';
 import { useItemLinks } from '../hooks/useItemLinks';
-import { saveGraphPositions, useGraphPositions } from '../hooks/useGraphPositions';
+import {
+  resetGraphPositions,
+  saveGraphPositions,
+  useGraphPositions,
+} from '../hooks/useGraphPositions';
 import { FocusRequest, ZoomableGraph } from '../components/relations/zoomable-graph';
 import { GraphToolbar, SearchResults } from '../components/relations/graph-toolbar';
 import { ItemCategory } from '../types/models';
@@ -20,6 +24,10 @@ const softShadow = {
   shadowRadius: 16,
   elevation: 3,
 };
+
+const RESET_TITLE = 'Reset layout?';
+const RESET_MESSAGE =
+  'Your arrangement will be deleted and the graph arranged automatically. This can’t be undone.';
 
 export default function GraphScreen() {
   const router = useRouter();
@@ -73,6 +81,28 @@ export default function GraphScreen() {
     setHidden(new Set([...hidden, category]));
   };
 
+  // Only offered once there is an arrangement to lose
+  const hasArrangement = !!savedPositions && Object.keys(savedPositions).length > 0;
+
+  const resetLayout = () => {
+    setSelectedId(null);
+    setFocus(null);
+    resetGraphPositions();
+  };
+
+  const confirmReset = () => {
+    Keyboard.dismiss();
+    // Alert does nothing on web, so use the browser's own confirmation there
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm(`${RESET_TITLE}\n\n${RESET_MESSAGE}`)) resetLayout();
+      return;
+    }
+    Alert.alert(RESET_TITLE, RESET_MESSAGE, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reset', style: 'destructive', onPress: resetLayout },
+    ]);
+  };
+
   const close = useCallback(() => {
     Keyboard.dismiss();
     setSelectedId(null);
@@ -109,6 +139,19 @@ export default function GraphScreen() {
             {graph.edges.length === 1 ? 'relationship' : 'relationships'}
           </Text>
         </View>
+        {hasArrangement && graph.nodes.length > 0 && (
+          <TouchableOpacity
+            onPress={confirmReset}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Reset layout"
+            className="flex-row items-center gap-1.5 bg-white h-11 px-3.5 rounded-full mr-2"
+            style={softShadow}
+          >
+            <RotateCcw size={15} color="#475569" />
+            <Text className="text-slate-600 text-xs font-bold">Reset</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           onPress={close}
           activeOpacity={0.7}

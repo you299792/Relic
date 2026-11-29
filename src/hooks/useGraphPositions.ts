@@ -68,6 +68,11 @@ export function removeGraphPosition(itemId: string) {
   });
 }
 
+/** Forgets the whole arrangement, so the graph is arranged automatically again. */
+export function resetGraphPositions() {
+  return mutate((current) => (Object.keys(current).length === 0 ? current : {}));
+}
+
 /** The saved positions, or `null` while they are still loading. */
 export function useGraphPositions(): SavedPositions | null {
   const [positions, setPositions] = useState<SavedPositions | null>(() => inMemory);

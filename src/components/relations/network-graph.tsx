@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { View, LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 import { ItemCategory } from '../../types/models';
-import { layoutGraph, RelationGraph } from '../../utils/graph';
+import { arrangeNodes, RelationGraph } from '../../utils/graph';
+import { fitPoints } from '../../utils/viewport';
+import type { SavedPositions } from '../../hooks/useGraphPositions';
 
 export const CATEGORY_COLORS: Record<ItemCategory, string> = {
   link: '#6366F1',
@@ -24,10 +26,15 @@ const radiusFor = (degree: number) => Math.min(7 + degree * 1.5, 14);
 interface NetworkGraphProps {
   graph: RelationGraph;
   height: number;
+  /** The user's arrangement from the full screen graph, if they have made one. */
+  saved: SavedPositions;
 }
 
-/** Still (non-interactive) drawing of the saved links between items. */
-export function NetworkGraph({ graph, height }: NetworkGraphProps) {
+/**
+ * Still (non-interactive) drawing of the saved links between items, arranged like
+ * the full screen graph and shrunk to fit.
+ */
+export function NetworkGraph({ graph, height, saved }: NetworkGraphProps) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -35,8 +42,10 @@ export function NetworkGraph({ graph, height }: NetworkGraphProps) {
   const layoutKey = JSON.stringify([graph.nodes.map((n) => n.item.id), graph.edges]);
   const positions = useMemo(() => {
     const [ids, edges] = JSON.parse(layoutKey);
-    return width > 0 ? layoutGraph(ids, edges, width, height, PADDING) : null;
-  }, [layoutKey, width, height]);
+    if (width === 0 || ids.length === 0) return null;
+    // The padding only affects where an automatic layout starts; fitting recenters it
+    return fitPoints(arrangeNodes(ids, edges, saved, PADDING), width, height, PADDING);
+  }, [layoutKey, saved, width, height]);
 
   // `nodes` is sorted by link count, so the first ones are the most linked
   const labelCount = graph.nodes.length > LABEL_ALL_LIMIT ? LABELS_WHEN_CROWDED : graph.nodes.length;
