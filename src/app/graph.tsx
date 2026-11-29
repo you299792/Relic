@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Waypoints, X } from 'lucide-react-native';
 import { useItems } from '../hooks/useItems';
 import { useItemLinks } from '../hooks/useItemLinks';
+import { saveGraphPositions, useGraphPositions } from '../hooks/useGraphPositions';
 import { FocusRequest, ZoomableGraph } from '../components/relations/zoomable-graph';
 import { GraphToolbar, SearchResults } from '../components/relations/graph-toolbar';
 import { ItemCategory } from '../types/models';
@@ -25,6 +26,7 @@ export default function GraphScreen() {
   const { items } = useItems();
   const { links } = useItemLinks();
   const graph = buildGraph(items, links);
+  const savedPositions = useGraphPositions();
 
   // Kept here (and the screen stays mounted), so these survive a visit to the item screen
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -137,14 +139,19 @@ export default function GraphScreen() {
           />
           {/* Gestures need this wrapper; only this screen uses them */}
           <GestureHandlerRootView style={{ flex: 1 }}>
-            <ZoomableGraph
-              graph={graph}
-              visible={visible}
-              focus={focus}
-              selectedId={selectedId}
-              onSelect={selectByTap}
-              onShowDetails={(id) => router.push(withFrom(`/item/${id}`, '/graph'))}
-            />
+            {/* Waits for the saved arrangement, so nodes don't jump after appearing */}
+            {savedPositions && (
+              <ZoomableGraph
+                graph={graph}
+                visible={visible}
+                saved={savedPositions}
+                onSavePositions={saveGraphPositions}
+                focus={focus}
+                selectedId={selectedId}
+                onSelect={selectByTap}
+                onShowDetails={(id) => router.push(withFrom(`/item/${id}`, '/graph'))}
+              />
+            )}
             {visible.nodes.length === 0 && (
               <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-10">
                 <Text className="text-slate-500 text-sm text-center">

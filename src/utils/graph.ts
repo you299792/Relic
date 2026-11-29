@@ -194,3 +194,76 @@ export function searchNodes(nodes: GraphNode[], query: string): GraphNode[] {
     .sort((a, b) => a.rank - b.rank)
     .map((match) => match.node);
 }
+
+/** Distance at which a new node is placed from the item it's linked to. */
+const NEW_NODE_DISTANCE = 100;
+/** No new node is placed closer than this to another one. */
+const MIN_NODE_GAP = 68;
+const SPOTS_PER_RING = 12;
+
+/** The first spot on widening rings around `anchor` that isn't crowded. */
+function freeSpotAround(anchor: Point, taken: Point[]): Point {
+  for (let ring = 1; ; ring++) {
+    const radius = NEW_NODE_DISTANCE * ring;
+    const spots = SPOTS_PER_RING * ring;
+    for (let i = 0; i < spots; i++) {
+      // Start below the anchor, then go around it
+      const angle = Math.PI / 2 + (i * 2 * Math.PI) / spots;
+      const spot = {
+        x: anchor.x + radius * Math.cos(angle),
+        y: anchor.y + radius * Math.sin(angle),
+      };
+      if (taken.every((p) => Math.hypot(p.x - spot.x, p.y - spot.y) >= MIN_NODE_GAP)) return spot;
+    }
+  }
+}
+
+/**
+ * Where each node goes. With nothing saved, this is the automatic layout.
+ * Otherwise saved nodes stay exactly where they are, a new node goes next to an
+ * item it's linked to, and a new group with no such link goes to the right.
+ */
+export function arrangeNodes(
+  nodeIds: string[],
+  edges: GraphEdge[],
+  saved: Readonly<Record<string, Point>>,
+  padding: number
+): Map<string, Point> {
+  const placed = new Map<string, Point>();
+  for (const id of nodeIds) {
+    if (Object.prototype.hasOwnProperty.call(saved, id)) placed.set(id, saved[id]);
+  }
+  if (placed.size === 0) return layoutWorld(nodeIds, edges, padding).positions;
+
+  // Repeat, so a chain of new nodes grows outward from the saved ones
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const id of nodeIds) {
+      if (placed.has(id)) continue;
+      const edge = edges.find(
+        (e) => (e.source === id && placed.has(e.target)) || (e.target === id && placed.has(e.source))
+      );
+      if (!edge) continue;
+      const anchor = placed.get(edge.source === id ? edge.target : edge.source)!;
+      placed.set(id, freeSpotAround(anchor, [...placed.values()]));
+      grew = true;
+    }
+  }
+
+  const rest = nodeIds.filter((id) => !placed.has(id));
+  if (rest.length > 0) {
+    const group = layoutWorld(
+      rest,
+      edges.filter((e) => rest.includes(e.source) && rest.includes(e.target)),
+      0
+    );
+    const taken = [...placed.values()];
+    const left = Math.max(...taken.map((p) => p.x)) + NEW_NODE_DISTANCE;
+    const top = Math.min(...taken.map((p) => p.y));
+    for (const [id, point] of group.positions) {
+      placed.set(id, { x: left + point.x, y: top + point.y });
+    }
+  }
+  return placed;
+}

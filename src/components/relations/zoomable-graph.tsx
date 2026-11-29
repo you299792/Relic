@@ -11,7 +11,8 @@ import {
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Scan } from 'lucide-react-native';
-import { layoutWorld, Point, RelationGraph } from '../../utils/graph';
+import { arrangeNodes, RelationGraph } from '../../utils/graph';
+import type { SavedPositions } from '../../hooks/useGraphPositions';
 import {
   boundsOf,
   findNodeAt,
@@ -45,6 +46,9 @@ interface ZoomableGraphProps {
   graph: RelationGraph;
   /** The part of `graph` that is currently shown. */
   visible: RelationGraph;
+  /** The user's arrangement. Empty until they first drag a node. */
+  saved: SavedPositions;
+  onSavePositions: (updates: SavedPositions) => void;
   focus: FocusRequest | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -58,6 +62,8 @@ interface ZoomableGraphProps {
 export function ZoomableGraph({
   graph,
   visible,
+  saved,
+  onSavePositions,
   focus,
   selectedId,
   onSelect,
@@ -79,25 +85,21 @@ export function ZoomableGraph({
     }
   };
 
-  // Lay out again only when the nodes or links change
   const layoutKey = JSON.stringify([graph.nodes.map((n) => n.item.id), graph.edges]);
-  const layout = useMemo(() => {
-    const [ids, edges] = JSON.parse(layoutKey);
-    return layoutWorld(ids, edges, WORLD_PADDING);
-  }, [layoutKey]);
-
-  // Nodes the user has dragged. Not saved yet: a new layout starts over.
-  const [moved, setMoved] = useState<{ key: string; points: Record<string, Point> }>({
-    key: '',
-    points: {},
-  });
+  const hasSaved = Object.keys(saved).length > 0;
+  // Saved nodes stay put; without any saved, this is the automatic layout
   const positions = useMemo(() => {
-    const result = new Map(layout.positions);
-    if (moved.key === layoutKey) {
-      for (const [id, point] of Object.entries(moved.points)) result.set(id, point);
-    }
-    return result;
-  }, [layout, layoutKey, moved]);
+    const [ids, edges] = JSON.parse(layoutKey);
+    return arrangeNodes(ids, edges, saved, WORLD_PADDING);
+  }, [layoutKey, saved]);
+
+  // Once the user has arranged the graph, a node added later is saved where it
+  // first appears, so it doesn't move afterwards either
+  useEffect(() => {
+    if (!hasSaved) return;
+    const added = [...positions].filter(([id]) => !(id in saved));
+    if (added.length > 0) onSavePositions(Object.fromEntries(added));
+  }, [positions, saved, hasSaved, onSavePositions]);
 
   // The area that "Fit" shows, which grows if a node is dragged outside it
   const bounds = useMemo(() => boundsOf([...positions.values()], WORLD_PADDING), [positions]);
@@ -112,17 +114,21 @@ export function ZoomableGraph({
   const offsetY = useSharedValue(0);
   const scale = useSharedValue(1);
 
-  // Start fitted, and fit again if the layout or the screen width changes. Height-only
-  // changes are ignored: opening the search keyboard must not reset the zoom.
-  const fittedFor = useRef('');
+  // Start fitted. Fit again if the screen width changes, or if the automatic layout
+  // rearranges the nodes. A saved arrangement stays where you were looking, and
+  // height-only changes (the search keyboard) never reset the zoom.
+  const fittedFor = useRef({ width: 0, layout: '' });
   useEffect(() => {
-    const key = `${layoutKey}|${size.width}`;
-    if (!fit || fittedFor.current === key) return;
-    fittedFor.current = key;
+    if (!fit) return;
+    const last = fittedFor.current;
+    const widthChanged = last.width !== size.width;
+    const rearranged = !hasSaved && last.layout !== layoutKey;
+    fittedFor.current = { width: size.width, layout: layoutKey };
+    if (!widthChanged && !rearranged) return;
     offsetX.set(fit.x);
     offsetY.set(fit.y);
     scale.set(fit.scale);
-  }, [fit, layoutKey, size.width, offsetX, offsetY, scale]);
+  }, [fit, hasSaved, layoutKey, size.width, offsetX, offsetY, scale]);
 
   const fitToScreen = () => {
     if (!fit) return;
@@ -158,7 +164,7 @@ export function ZoomableGraph({
     if (overlap > 0) {
       offsetY.set(withTiming(offsetY.get() - overlap, timing));
     }
-  }, [activeId, covered, focus, layout, size, offsetX, offsetY, scale]);
+  }, [activeId, covered, focus, layoutKey, size, offsetX, offsetY, scale]);
 
   /** What a finger can hit: the shown nodes, where they are now. */
   const targets = visible.nodes.flatMap(({ item, degree }) => {
@@ -180,11 +186,9 @@ export function ZoomableGraph({
   const dragY = useSharedValue(0);
 
   const dropNode = (id: string, x: number, y: number) => {
-    // Both updates render together, so the node doesn't flash at its old spot
-    setMoved((current) => ({
-      key: layoutKey,
-      points: { ...(current.key === layoutKey ? current.points : {}), [id]: { x, y } },
-    }));
+    // The whole arrangement is saved, so no other node shifts later. Saving updates
+    // the positions immediately, so the node doesn't flash at its old spot.
+    onSavePositions({ ...Object.fromEntries(positions), [id]: { x, y } });
     setHeldId(null);
   };
 
@@ -278,7 +282,11 @@ export function ZoomableGraph({
           {fit && (
             <Animated.View
               pointerEvents="none"
-              style={[styles.world, { width: layout.width, height: layout.height }, worldStyle]}
+              style={[
+                styles.world,
+                { width: bounds.x + bounds.width, height: bounds.y + bounds.height },
+                worldStyle,
+              ]}
             >
               <GraphDrawing
                 graph={visible}
