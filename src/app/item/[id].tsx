@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  BackHandler,
   View,
   Text,
   ScrollView,
@@ -13,7 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   ArrowLeft,
   ExternalLink,
@@ -63,6 +64,18 @@ export default function ItemDetailScreen() {
   const backHref = previousId
     ? itemRoute(previousId, origin, trailIds.slice(0, -1))
     : (origin as Href);
+
+  // Android's Back button goes to the same place as the on-screen arrow
+  const backPath = String(backHref);
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        router.replace(backPath as Href);
+        return true;
+      });
+      return () => subscription.remove();
+    }, [router, backPath])
+  );
   const startInEdit = edit === '1' && !!item;
   const [isEditing, setIsEditing] = useState(startInEdit);
   const [titleDraft, setTitleDraft] = useState(startInEdit ? item!.title : '');

@@ -5,7 +5,7 @@ import {
   TabSlot,
 } from 'expo-router/ui';
 import { usePathname } from 'expo-router';
-import { Folder, House, Menu, Search, LucideIcon } from 'lucide-react-native';
+import { Folder, House, Menu, Search, Waypoints, LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { StyleSheet, View, Text } from 'react-native';
 import Animated, {
@@ -72,7 +72,8 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = pathname.startsWith('/item') || pathname.startsWith('/(auth)');
+  const isTabBarHidden =
+    pathname.startsWith('/item') || pathname.startsWith('/graph') || pathname.startsWith('/(auth)');
 
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
@@ -96,12 +97,17 @@ export default function AppTabs() {
             <TabButton isActive={isActive('/collections')} icon={Folder} label="Folders" />
           </TabTrigger>
           
+          <TabTrigger name="relations" href="/relations" style={styles.tabTrigger}>
+            <TabButton isActive={isActive('/relations')} icon={Waypoints} label="Relations" />
+          </TabTrigger>
+          
           <TabTrigger name="menu" href="/menu" style={styles.tabTrigger}>
             <TabButton isActive={isActive('/menu')} icon={Menu} label="Menu" />
           </TabTrigger>
 
           <TabTrigger name="item" href="/item/create" style={styles.hiddenTrigger} />
           <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
+          <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
         </View>
       </TabList>
     </Tabs>
@@ -151,12 +157,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    width: 72, // Fixed width for the tab pill
+    width: '100%', // Shrinks so five tabs fit narrow screens
+    maxWidth: 72,
     height: 56, // Fixed height for the tab pill
   },
   activePill: {
     position: 'absolute',
-    width: 72,
+    width: '100%',
     height: 56,
     borderRadius: 18, // Squircle shape (Number 4)
     backgroundColor: '#4F46E5',

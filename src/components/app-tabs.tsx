@@ -5,7 +5,7 @@ import {
   TabSlot,
 } from 'expo-router/ui';
 import { usePathname } from 'expo-router';
-import { Folder, House, Menu, Search, LucideIcon } from 'lucide-react-native';
+import { Folder, House, Menu, Search, Waypoints, LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { setTabBarHidden, tabBarHidden } from '../hooks/use-tab-bar-scroll';
 import { StyleSheet, View, Text } from 'react-native';
@@ -66,7 +66,8 @@ function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: L
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = pathname.startsWith('/item') || pathname.startsWith('/(auth)');
+  const isTabBarHidden =
+    pathname.startsWith('/item') || pathname.startsWith('/graph') || pathname.startsWith('/(auth)');
 
   // Slide the bar off-screen while a screen is scrolled down; always show it on navigation
   useEffect(() => {
@@ -111,12 +112,17 @@ export default function AppTabs() {
             <TabButton isActive={isActive('/collections')} icon={Folder} label="Folders" />
           </TabTrigger>
           
+          <TabTrigger name="relations" href="/relations" style={styles.tabTrigger}>
+            <TabButton isActive={isActive('/relations')} icon={Waypoints} label="Relations" />
+          </TabTrigger>
+          
           <TabTrigger name="menu" href="/menu" style={styles.tabTrigger}>
             <TabButton isActive={isActive('/menu')} icon={Menu} label="Menu" />
           </TabTrigger>
 
           <TabTrigger name="item" href="/item/create" style={styles.hiddenTrigger} />
           <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
+          <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
         </Animated.View>
       </TabList>
     </Tabs>
@@ -162,7 +168,8 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   tabItem: {
-    width: 72,
+    width: '100%',
+    maxWidth: 72,
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',

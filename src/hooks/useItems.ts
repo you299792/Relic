@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
 import { checkDuplicateItem } from '../services/duplicate';
 import { removeLinksForItem } from './useItemLinks';
+import { removeGraphPosition } from './useGraphPositions';
 
 const STORAGE_KEY = '@relic_items_archive_v1';
 
@@ -249,6 +250,7 @@ export function useItems() {
         console.error('Failed to delete item:', err);
       }
       await removeLinksForItem(id);
+      await removeGraphPosition(id);
     },
     [items]
   );
