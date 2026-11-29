@@ -20,6 +20,14 @@ export interface RelicItem {
   savedAt: string;
 }
 
+/** A two-way "related items" connection. Stored once; check both ids. */
+export interface ItemLink {
+  id: string;
+  fromId: string;
+  toId: string;
+  createdAt: string;
+}
+
 export interface DuplicateCheckResult {
   isDuplicate: boolean;
   matchedItem?: RelicItem;
