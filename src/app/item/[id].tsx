@@ -21,9 +21,6 @@ import {
   Tag as TagIcon,
   HardDrive,
   FileText,
-  Link as LinkIcon,
-  ImageIcon,
-  Video,
   Check,
   X,
 } from 'lucide-react-native';
@@ -31,6 +28,11 @@ import { useItems } from '../../hooks/useItems';
 import { RelicItem } from '../../types/models';
 import { ItemMenu } from '../../components/items/item-menu';
 import { ItemVideoPlayer } from '../../components/items/video-player';
+import { RelatedItems } from '../../components/items/related-items';
+import { LinkPickerModal } from '../../components/items/link-picker-modal';
+import { getTypeMeta } from '../../components/items/type-meta';
+import { useItemLinks } from '../../hooks/useItemLinks';
+import { itemRoute } from '../../utils/nav';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -40,30 +42,27 @@ const softShadow = {
   elevation: 3,
 };
 
-function getTypeMeta(item: RelicItem) {
-  if (item.category === 'note' || item.type === 'note') {
-    return { Icon: FileText, label: 'Note' };
-  }
-  if (item.type === 'video' || item.mimeType?.startsWith('video')) {
-    return { Icon: Video, label: 'Video' };
-  }
-  if (item.category === 'file') {
-    return { Icon: HardDrive, label: 'File' };
-  }
-  if (item.type === 'image') {
-    return { Icon: ImageIcon, label: 'Image' };
-  }
-  return { Icon: LinkIcon, label: 'Link' };
-}
-
 export default function ItemDetailScreen() {
-  const { id, edit, from } = useLocalSearchParams<{ id: string; edit?: string; from?: string }>();
+  const { id, edit, from, trail } = useLocalSearchParams<{
+    id: string;
+    edit?: string;
+    from?: string;
+    trail?: string;
+  }>();
   const router = useRouter();
   const { items, deleteItem, updateItem } = useItems();
+  const { getRelatedIds, addLink, removeLink } = useItemLinks();
+  const [isPickerVisible, setPickerVisible] = useState(false);
   const [isImageViewerVisible, setImageViewerVisible] = useState(false);
   const item = items.find((i) => i.id === id);
   // Back always returns to the screen the user came from (falls back to the item's folder, then Home)
-  const backHref = (from ?? (item?.collectionId ? `/collection/${item.collectionId}` : '/')) as Href;
+  const origin = from ?? (item?.collectionId ? `/collection/${item.collectionId}` : '/');
+  // Related items opened on the way here; deleted ones are skipped
+  const trailIds = (trail ?? '').split(',').filter((t) => items.some((i) => i.id === t));
+  const previousId = trailIds[trailIds.length - 1];
+  const backHref = previousId
+    ? itemRoute(previousId, origin, trailIds.slice(0, -1))
+    : (origin as Href);
   const startInEdit = edit === '1' && !!item;
   const [isEditing, setIsEditing] = useState(startInEdit);
   const [titleDraft, setTitleDraft] = useState(startInEdit ? item!.title : '');
@@ -102,6 +101,23 @@ export default function ItemDetailScreen() {
   const handleDelete = async () => {
     await deleteItem(item.id);
     router.replace(backHref);
+  };
+
+  // Links pointing to an item that no longer exists are skipped
+  const relatedItems = getRelatedIds(item.id)
+    .map((relatedId) => items.find((i) => i.id === relatedId))
+    .filter((i): i is RelicItem => !!i);
+  const linkCandidates = items.filter(
+    (i) => i.id !== item.id && !relatedItems.some((r) => r.id === i.id)
+  );
+
+  const openRelated = (related: RelicItem) => {
+    router.push(itemRoute(related.id, origin, [...trailIds, item.id]));
+  };
+
+  const handleLink = (target: RelicItem) => {
+    setPickerVisible(false);
+    addLink(item.id, target.id);
   };
 
   const startEditing = () => {
@@ -193,6 +209,7 @@ export default function ItemDetailScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
       <ScrollView
+        key={item.id}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -355,8 +372,26 @@ export default function ItemDetailScreen() {
             </View>
           </View>
         )}
+
+        {/* --- RELATED ITEMS --- */}
+        {!isEditing && (
+          <RelatedItems
+            items={relatedItems}
+            onOpen={openRelated}
+            onRemove={(related) => removeLink(item.id, related.id)}
+            onAdd={() => setPickerVisible(true)}
+          />
+        )}
       </ScrollView>
       </KeyboardAvoidingView>
+
+      <LinkPickerModal
+        visible={isPickerVisible}
+        item={item}
+        candidates={linkCandidates}
+        onClose={() => setPickerVisible(false)}
+        onSelect={handleLink}
+      />
 
       {/* --- FULLSCREEN IMAGE VIEWER --- */}
       {item.image && (

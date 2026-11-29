@@ -8,3 +8,13 @@ export function withFrom(path: string, from: string, extra: Record<string, strin
   const params = new URLSearchParams({ ...extra, from });
   return `${path}?${params.toString()}` as Href;
 }
+
+/**
+ * Route to an item reached through related items. `from` stays the screen the
+ * user started on; `trail` lists the item ids opened on the way, oldest first.
+ * (Nesting full routes inside `from` isn't safe: Expo Router decodes params twice.)
+ */
+export function itemRoute(id: string, from: string, trail: string[]): Href {
+  const extra: Record<string, string> = trail.length > 0 ? { trail: trail.join(',') } : {};
+  return withFrom(`/item/${id}`, from, extra);
+}

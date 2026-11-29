@@ -32,6 +32,9 @@ import { ItemMenu } from './item-menu';
 import { VideoThumbnail } from './video-player';
 import { RelicItem } from '../../types/models';
 import { FolderRow, FolderRowData } from '../collections/folder-row';
+import { RelationBadge } from './relation-badge';
+import { useItems } from '../../hooks/useItems';
+import { useItemLinks } from '../../hooks/useItemLinks';
 
 const isVideoItem = (item: RelicItem) =>
   !!item.fileUri && (item.type === 'video' || !!item.mimeType?.startsWith('video'));
@@ -151,6 +154,11 @@ export function ItemFeed({
   const pathname = usePathname();
   const onTabBarScroll = useTabBarScroll();
   const deleteItem = onDeleteItem;
+  // All items, not just this feed's: a card can be linked to an item in another folder
+  const { items: allItems } = useItems();
+  const { getRelatedIds } = useItemLinks();
+  const existingIds = new Set(allItems.map((i) => i.id));
+  const relationCount = (id: string) => getRelatedIds(id).filter((r) => existingIds.has(r)).length;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [activeFilter, setActiveFilter] = useState('All');
 
@@ -247,11 +255,14 @@ export function ItemFeed({
             {`"${item.note}"`}
           </Text>
         ) : null}
-        {item.tags && item.tags.length > 0 && (
-          <View className="bg-slate-100 self-start px-2 py-1 rounded-md">
-            <Text className="text-slate-600 text-[10px] font-semibold tracking-wide">#{item.tags[0]}</Text>
-          </View>
-        )}
+        <View className="flex-row flex-wrap items-center gap-1.5">
+          {item.tags && item.tags.length > 0 && (
+            <View className="bg-slate-100 px-2 py-1 rounded-md">
+              <Text className="text-slate-600 text-[10px] font-semibold tracking-wide">#{item.tags[0]}</Text>
+            </View>
+          )}
+          <RelationBadge count={relationCount(item.id)} />
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -297,15 +308,14 @@ export function ItemFeed({
             <Text className="text-slate-600 text-sm leading-relaxed">{`"${item.note}"`}</Text>
           </View>
         ) : null}
-        {item.tags && item.tags.length > 0 && (
-          <View className="flex-row flex-wrap gap-2">
-            {item.tags.map((tag: string, i: number) => (
-              <View key={i} className="bg-indigo-50/80 px-2.5 py-1 rounded-md">
-                <Text className="text-indigo-600 text-xs font-semibold">#{tag}</Text>
-              </View>
-            ))}
-          </View>
-        )}
+        <View className="flex-row flex-wrap items-center gap-2">
+          {item.tags?.map((tag: string, i: number) => (
+            <View key={i} className="bg-indigo-50/80 px-2.5 py-1 rounded-md">
+              <Text className="text-indigo-600 text-xs font-semibold">#{tag}</Text>
+            </View>
+          ))}
+          <RelationBadge count={relationCount(item.id)} showLabel />
+        </View>
       </View>
     </TouchableOpacity>
   );

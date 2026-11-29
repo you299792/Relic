@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
 import { checkDuplicateItem } from '../services/duplicate';
+import { removeLinksForItem } from './useItemLinks';
 
 const STORAGE_KEY = '@relic_items_archive_v1';
 
@@ -247,6 +248,7 @@ export function useItems() {
       } catch (err) {
         console.error('Failed to delete item:', err);
       }
+      await removeLinksForItem(id);
     },
     [items]
   );
