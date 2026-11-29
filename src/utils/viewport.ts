@@ -1,0 +1,93 @@
+/** Pan and zoom math. A point on screen is `offset + scale * pointInGraph`. */
+export interface Viewport {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export const MAX_SCALE = 4;
+/** Small graphs are not enlarged past this when fitted. */
+const MAX_FIT_SCALE = 1.5;
+
+/** Centers the whole drawing area inside the screen area. */
+export function fitViewport(
+  worldWidth: number,
+  worldHeight: number,
+  width: number,
+  height: number
+): Viewport {
+  const scale = Math.min(width / worldWidth, height / worldHeight, MAX_FIT_SCALE);
+  return {
+    scale,
+    x: (width - worldWidth * scale) / 2,
+    y: (height - worldHeight * scale) / 2,
+  };
+}
+
+/** Zooming out stops a little past the point where everything is visible. */
+export const minScaleFor = (fitScale: number) => Math.min(fitScale, 1) * 0.6;
+
+/** Zooms by `factor` while the screen point (focalX, focalY) stays over the same spot. */
+export function zoomAt(
+  view: Viewport,
+  factor: number,
+  focalX: number,
+  focalY: number,
+  minScale: number
+): Viewport {
+  'worklet';
+  const scale = Math.min(Math.max(view.scale * factor, minScale), MAX_SCALE);
+  const applied = scale / view.scale;
+  return {
+    scale,
+    x: focalX - (focalX - view.x) * applied,
+    y: focalY - (focalY - view.y) * applied,
+  };
+}
+
+/** A node as it sits in the graph, before pan and zoom. */
+export interface HitTarget {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** Smallest touch area around a node, in screen points, so it's easy to hit when zoomed out. */
+const MIN_TOUCH_RADIUS = 24;
+
+/**
+ * Which node is at a screen point? Circles win over titles; among several, the
+ * nearest one wins. `label` is the size of the title area under each circle.
+ */
+export function findNodeAt(
+  targets: HitTarget[],
+  view: Viewport,
+  screenX: number,
+  screenY: number,
+  label: { width: number; height: number }
+): string | null {
+  let nearest: string | null = null;
+  let nearestDistance = Infinity;
+  for (const t of targets) {
+    const distance = Math.hypot(
+      view.x + t.x * view.scale - screenX,
+      view.y + t.y * view.scale - screenY
+    );
+    if (distance <= Math.max(t.radius * view.scale, MIN_TOUCH_RADIUS) && distance < nearestDistance) {
+      nearest = t.id;
+      nearestDistance = distance;
+    }
+  }
+  if (nearest) return nearest;
+
+  const graphX = (screenX - view.x) / view.scale;
+  const graphY = (screenY - view.y) / view.scale;
+  const titled = targets.find(
+    (t) =>
+      Math.abs(graphX - t.x) <= label.width / 2 &&
+      graphY >= t.y + t.radius &&
+      graphY <= t.y + t.radius + label.height
+  );
+  return titled?.id ?? null;
+}

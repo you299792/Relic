@@ -80,6 +80,37 @@ type LayoutNode = SimulationNodeDatum & { id: string };
 
 const LAYOUT_TICKS = 300;
 
+/** Runs the force layout once and returns the raw node positions plus their bounds. */
+function simulate(nodeIds: string[], edges: GraphEdge[], linkDistance: number, nodeSpace: number) {
+  const nodes: LayoutNode[] = nodeIds.map((id) => ({ id }));
+  const simulationLinks: SimulationLinkDatum<LayoutNode>[] = edges.map((e) => ({ ...e }));
+
+  const simulation = forceSimulation(nodes)
+    .force(
+      'link',
+      forceLink<LayoutNode, SimulationLinkDatum<LayoutNode>>(simulationLinks)
+        .id((n) => n.id)
+        .distance(linkDistance)
+    )
+    .force('charge', forceManyBody().strength(-160))
+    .force('collide', forceCollide(nodeSpace))
+    // Pull toward the middle so separate groups don't drift far apart
+    .force('x', forceX(0).strength(0.08))
+    .force('y', forceY(0).strength(0.08))
+    .stop();
+  simulation.tick(LAYOUT_TICKS);
+
+  const xs = nodes.map((n) => n.x ?? 0);
+  const ys = nodes.map((n) => n.y ?? 0);
+  return {
+    nodes,
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  };
+}
+
 /**
  * Positions every node inside a `width` x `height` box, at least `padding` from
  * the edges. The layout is computed once; d3-force gives the same result for the
@@ -92,26 +123,9 @@ export function layoutGraph(
   height: number,
   padding: number
 ): Map<string, Point> {
-  const nodes: LayoutNode[] = nodeIds.map((id) => ({ id }));
-  const simulationLinks: SimulationLinkDatum<LayoutNode>[] = edges.map((e) => ({ ...e }));
-
-  const simulation = forceSimulation(nodes)
-    .force('link', forceLink<LayoutNode, SimulationLinkDatum<LayoutNode>>(simulationLinks).id((n) => n.id).distance(60))
-    .force('charge', forceManyBody().strength(-160))
-    .force('collide', forceCollide(18))
-    // Pull toward the middle so separate groups don't drift far apart
-    .force('x', forceX(0).strength(0.08))
-    .force('y', forceY(0).strength(0.08))
-    .stop();
-  simulation.tick(LAYOUT_TICKS);
+  const { nodes, minX, maxX, minY, maxY } = simulate(nodeIds, edges, 60, 18);
 
   // Scale and center the result to fit the box
-  const xs = nodes.map((n) => n.x ?? 0);
-  const ys = nodes.map((n) => n.y ?? 0);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
   const scale = Math.min(
     (width - padding * 2) / Math.max(maxX - minX, 1),
     (height - padding * 2) / Math.max(maxY - minY, 1),
@@ -127,4 +141,25 @@ export function layoutGraph(
       },
     ])
   );
+}
+
+export interface WorldLayout {
+  positions: Map<string, Point>;
+  width: number;
+  height: number;
+}
+
+/**
+ * Like `layoutGraph`, but nothing is squeezed into a box: nodes keep roomy
+ * spacing and the drawing area grows with the graph. Used where it can be zoomed.
+ */
+export function layoutWorld(nodeIds: string[], edges: GraphEdge[], padding: number): WorldLayout {
+  const { nodes, minX, maxX, minY, maxY } = simulate(nodeIds, edges, 100, 34);
+  return {
+    positions: new Map(
+      nodes.map((n) => [n.id, { x: (n.x ?? 0) - minX + padding, y: (n.y ?? 0) - minY + padding }])
+    ),
+    width: maxX - minX + padding * 2,
+    height: maxY - minY + padding * 2,
+  };
 }

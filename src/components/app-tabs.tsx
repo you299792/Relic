@@ -66,7 +66,8 @@ function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: L
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = pathname.startsWith('/item') || pathname.startsWith('/(auth)');
+  const isTabBarHidden =
+    pathname.startsWith('/item') || pathname.startsWith('/graph') || pathname.startsWith('/(auth)');
 
   // Slide the bar off-screen while a screen is scrolled down; always show it on navigation
   useEffect(() => {
@@ -121,6 +122,7 @@ export default function AppTabs() {
 
           <TabTrigger name="item" href="/item/create" style={styles.hiddenTrigger} />
           <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
+          <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
         </Animated.View>
       </TabList>
     </Tabs>

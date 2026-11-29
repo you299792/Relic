@@ -72,7 +72,8 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = pathname.startsWith('/item') || pathname.startsWith('/(auth)');
+  const isTabBarHidden =
+    pathname.startsWith('/item') || pathname.startsWith('/graph') || pathname.startsWith('/(auth)');
 
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
@@ -106,6 +107,7 @@ export default function AppTabs() {
 
           <TabTrigger name="item" href="/item/create" style={styles.hiddenTrigger} />
           <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
+          <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
         </View>
       </TabList>
     </Tabs>

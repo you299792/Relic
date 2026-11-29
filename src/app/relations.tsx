@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Boxes, ChevronRight, Link2, Unlink, Waypoints } from 'lucide-react-native';
+import { Boxes, ChevronRight, Link2, Maximize2, Unlink, Waypoints } from 'lucide-react-native';
 import { useItems } from '../hooks/useItems';
 import { useItemLinks } from '../hooks/useItemLinks';
 import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
@@ -91,9 +91,23 @@ export default function RelationsScreen() {
         </View>
 
         {/* --- NETWORK GRAPH --- */}
-        <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2.5">
-          NETWORK GRAPH
-        </Text>
+        <View className="flex-row items-center justify-between mb-2.5">
+          <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest">
+            NETWORK GRAPH
+          </Text>
+          {graph.nodes.length > 0 && (
+            <TouchableOpacity
+              onPress={() => router.push('/graph')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              hitSlop={8}
+              className="flex-row items-center gap-1.5 bg-indigo-50 px-3 py-1.5 rounded-full"
+            >
+              <Maximize2 size={13} color="#4F46E5" />
+              <Text className="text-indigo-700 text-xs font-bold">Full screen</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <View className="bg-white rounded-[24px] overflow-hidden mb-6" style={softShadow}>
           {graph.nodes.length === 0 ? (
             <View className="items-center justify-center px-8" style={{ height: GRAPH_HEIGHT }}>
