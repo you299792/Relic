@@ -5,7 +5,7 @@ import {
   TabSlot,
 } from 'expo-router/ui';
 import { usePathname } from 'expo-router';
-import { Folder, House, Menu, Search, LucideIcon } from 'lucide-react-native';
+import { Folder, House, Menu, Search, Waypoints, LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { setTabBarHidden, tabBarHidden } from '../hooks/use-tab-bar-scroll';
 import { StyleSheet, View, Text } from 'react-native';
@@ -111,6 +111,10 @@ export default function AppTabs() {
             <TabButton isActive={isActive('/collections')} icon={Folder} label="Folders" />
           </TabTrigger>
           
+          <TabTrigger name="relations" href="/relations" style={styles.tabTrigger}>
+            <TabButton isActive={isActive('/relations')} icon={Waypoints} label="Relations" />
+          </TabTrigger>
+          
           <TabTrigger name="menu" href="/menu" style={styles.tabTrigger}>
             <TabButton isActive={isActive('/menu')} icon={Menu} label="Menu" />
           </TabTrigger>
@@ -162,7 +166,8 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   tabItem: {
-    width: 72,
+    width: '100%',
+    maxWidth: 72,
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
