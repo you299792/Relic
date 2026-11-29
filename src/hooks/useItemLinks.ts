@@ -99,5 +99,5 @@ export function useItemLinks() {
     []
   );
 
-  return { getRelatedIds, addLink, removeLink };
+  return { links, getRelatedIds, addLink, removeLink };
 }

@@ -1,0 +1,130 @@
+import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
+import type { SimulationLinkDatum, SimulationNodeDatum } from 'd3-force';
+import { ItemLink, RelicItem } from '../types/models';
+
+export interface GraphNode {
+  item: RelicItem;
+  /** Number of items this one is linked to. */
+  degree: number;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+}
+
+export interface RelationGraph {
+  /** Only items with at least one link, most linked first. */
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  /** Sets of items connected to each other, directly or through other items. */
+  groupCount: number;
+  largestGroupSize: number;
+  unlinkedCount: number;
+}
+
+/** Builds the graph of saved links. Links to missing items are ignored. */
+export function buildGraph(items: RelicItem[], links: ItemLink[]): RelationGraph {
+  const neighbors = new Map<string, Set<string>>(items.map((i) => [i.id, new Set<string>()]));
+  const edges: GraphEdge[] = [];
+
+  for (const { fromId, toId } of links) {
+    const from = neighbors.get(fromId);
+    const to = neighbors.get(toId);
+    if (!from || !to || fromId === toId || from.has(toId)) continue;
+    from.add(toId);
+    to.add(fromId);
+    edges.push({ source: fromId, target: toId });
+  }
+
+  const nodes = items
+    .map((item) => ({ item, degree: neighbors.get(item.id)!.size }))
+    .filter((n) => n.degree > 0)
+    .sort((a, b) => b.degree - a.degree);
+
+  const visited = new Set<string>();
+  let groupCount = 0;
+  let largestGroupSize = 0;
+  for (const { item } of nodes) {
+    if (visited.has(item.id)) continue;
+    groupCount += 1;
+    visited.add(item.id);
+    const queue = [item.id];
+    // The queue grows while it is walked, so it ends up holding the whole group
+    for (let i = 0; i < queue.length; i++) {
+      for (const next of neighbors.get(queue[i])!) {
+        if (!visited.has(next)) {
+          visited.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    largestGroupSize = Math.max(largestGroupSize, queue.length);
+  }
+
+  return {
+    nodes,
+    edges,
+    groupCount,
+    largestGroupSize,
+    unlinkedCount: items.length - nodes.length,
+  };
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+type LayoutNode = SimulationNodeDatum & { id: string };
+
+const LAYOUT_TICKS = 300;
+
+/**
+ * Positions every node inside a `width` x `height` box, at least `padding` from
+ * the edges. The layout is computed once; d3-force gives the same result for the
+ * same input, so the graph doesn't jump around between visits.
+ */
+export function layoutGraph(
+  nodeIds: string[],
+  edges: GraphEdge[],
+  width: number,
+  height: number,
+  padding: number
+): Map<string, Point> {
+  const nodes: LayoutNode[] = nodeIds.map((id) => ({ id }));
+  const simulationLinks: SimulationLinkDatum<LayoutNode>[] = edges.map((e) => ({ ...e }));
+
+  const simulation = forceSimulation(nodes)
+    .force('link', forceLink<LayoutNode, SimulationLinkDatum<LayoutNode>>(simulationLinks).id((n) => n.id).distance(60))
+    .force('charge', forceManyBody().strength(-160))
+    .force('collide', forceCollide(18))
+    // Pull toward the middle so separate groups don't drift far apart
+    .force('x', forceX(0).strength(0.08))
+    .force('y', forceY(0).strength(0.08))
+    .stop();
+  simulation.tick(LAYOUT_TICKS);
+
+  // Scale and center the result to fit the box
+  const xs = nodes.map((n) => n.x ?? 0);
+  const ys = nodes.map((n) => n.y ?? 0);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const scale = Math.min(
+    (width - padding * 2) / Math.max(maxX - minX, 1),
+    (height - padding * 2) / Math.max(maxY - minY, 1),
+    1.6 // keep small graphs from being stretched to the edges
+  );
+
+  return new Map(
+    nodes.map((n) => [
+      n.id,
+      {
+        x: width / 2 + ((n.x ?? 0) - (minX + maxX) / 2) * scale,
+        y: height / 2 + ((n.y ?? 0) - (minY + maxY) / 2) * scale,
+      },
+    ])
+  );
+}
