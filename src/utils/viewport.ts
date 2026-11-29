@@ -24,6 +24,33 @@ export function fitViewport(
   };
 }
 
+export interface Bounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The smallest area holding every point, plus `padding` on each side. */
+export function boundsOf(points: { x: number; y: number }[], padding: number): Bounds {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x = Math.min(...xs) - padding;
+  const y = Math.min(...ys) - padding;
+  return {
+    x,
+    y,
+    width: Math.max(...xs) + padding - x,
+    height: Math.max(...ys) + padding - y,
+  };
+}
+
+/** Like `fitViewport`, for an area that doesn't have to start at (0, 0). */
+export function fitBounds(bounds: Bounds, width: number, height: number): Viewport {
+  const view = fitViewport(bounds.width, bounds.height, width, height);
+  return { ...view, x: view.x - bounds.x * view.scale, y: view.y - bounds.y * view.scale };
+}
+
 /** Zooming out stops a little past the point where everything is visible. */
 export const minScaleFor = (fitScale: number) => Math.min(fitScale, 1) * 0.6;
 
@@ -67,6 +94,8 @@ export function findNodeAt(
   screenY: number,
   label: { width: number; height: number }
 ): string | null {
+  // Also called on the UI thread, when a hold starts
+  'worklet';
   let nearest: string | null = null;
   let nearestDistance = Infinity;
   for (const t of targets) {
