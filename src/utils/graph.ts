@@ -1,6 +1,6 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
 import type { SimulationLinkDatum, SimulationNodeDatum } from 'd3-force';
-import { ItemLink, RelicItem } from '../types/models';
+import { ItemCategory, ItemLink, RelicItem } from '../types/models';
 
 export interface GraphNode {
   item: RelicItem;
@@ -162,4 +162,35 @@ export function layoutWorld(nodeIds: string[], edges: GraphEdge[], padding: numb
     width: maxX - minX + padding * 2,
     height: maxY - minY + padding * 2,
   };
+}
+
+/**
+ * Leaves out nodes of the hidden types, along with their links. Each node keeps
+ * its `degree`, which counts all of its relationships, shown or not.
+ */
+export function filterGraph(graph: RelationGraph, hidden: ReadonlySet<ItemCategory>) {
+  const nodes = graph.nodes.filter((n) => !hidden.has(n.item.category));
+  const shown = new Set(nodes.map((n) => n.item.id));
+  const edges = graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target));
+  return { ...graph, nodes, edges };
+}
+
+/**
+ * Nodes whose title or tags contain the query. Titles that start with it come
+ * first, then other title matches, then tag matches.
+ */
+export function searchNodes(nodes: GraphNode[], query: string): GraphNode[] {
+  const needle = query.trim().toLowerCase().replace(/^#/, '');
+  if (!needle) return [];
+  const rank = ({ item }: GraphNode) => {
+    const title = item.title.toLowerCase();
+    if (title.startsWith(needle)) return 0;
+    if (title.includes(needle)) return 1;
+    return item.tags?.some((t) => t.toLowerCase().includes(needle)) ? 2 : -1;
+  };
+  return nodes
+    .map((node) => ({ node, rank: rank(node) }))
+    .filter((match) => match.rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .map((match) => match.node);
 }

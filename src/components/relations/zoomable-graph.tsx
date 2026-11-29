@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import {
   GestureDetector,
@@ -27,6 +27,8 @@ const TAP_MAX_DISTANCE = 8;
 /** Space kept between the selected node and the top of the details card. */
 const CARD_CLEARANCE = 48;
 const FADED = 0.18;
+/** Zoom used to show a search result, unless already zoomed in further. */
+const FOCUS_SCALE = 1.3;
 
 const radiusFor = (degree: number) => Math.min(9 + degree * 1.5, 18);
 
@@ -115,8 +117,17 @@ const GraphDrawing = React.memo(function GraphDrawing({
   );
 });
 
+/** A node to bring to the middle of the screen. Pass a new object each time. */
+export interface FocusRequest {
+  id: string;
+}
+
 interface ZoomableGraphProps {
+  /** Every node and link: used for the layout, so filtering doesn't move anything. */
   graph: RelationGraph;
+  /** The part of `graph` that is currently shown. */
+  visible: RelationGraph;
+  focus: FocusRequest | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onShowDetails: (id: string) => void;
@@ -126,10 +137,17 @@ interface ZoomableGraphProps {
  * The network graph with pinch to zoom, drag to move, a button to fit it all on
  * screen, and a details card for the tapped node.
  */
-export function ZoomableGraph({ graph, selectedId, onSelect, onShowDetails }: ZoomableGraphProps) {
+export function ZoomableGraph({
+  graph,
+  visible,
+  focus,
+  selectedId,
+  onSelect,
+  onShowDetails,
+}: ZoomableGraphProps) {
   const [cardHeight, setCardHeight] = useState(0);
-  // A selected item can disappear (deleted or unlinked), which also closes the card
-  const selected = graph.nodes.find((n) => n.item.id === selectedId) ?? null;
+  // A selected item can disappear (deleted, unlinked or filtered out), which closes the card
+  const selected = visible.nodes.find((n) => n.item.id === selectedId) ?? null;
   const activeId = selected?.item.id ?? null;
   /** Height at the bottom that the details card covers. */
   const covered = selected ? cardHeight : 0;
@@ -162,13 +180,17 @@ export function ZoomableGraph({ graph, selectedId, onSelect, onShowDetails }: Zo
   const offsetY = useSharedValue(0);
   const scale = useSharedValue(1);
 
-  // Start fitted, and fit again if the layout or the screen size changes
+  // Start fitted, and fit again if the layout or the screen width changes. Height-only
+  // changes are ignored: opening the search keyboard must not reset the zoom.
+  const fittedFor = useRef('');
   useEffect(() => {
-    if (!fit) return;
+    const key = `${layoutKey}|${size.width}`;
+    if (!fit || fittedFor.current === key) return;
+    fittedFor.current = key;
     offsetX.set(fit.x);
     offsetY.set(fit.y);
     scale.set(fit.scale);
-  }, [fit, offsetX, offsetY, scale]);
+  }, [fit, layoutKey, size.width, offsetX, offsetY, scale]);
 
   const fitToScreen = () => {
     if (!fit) return;
@@ -183,18 +205,27 @@ export function ZoomableGraph({ graph, selectedId, onSelect, onShowDetails }: Zo
     scale.set(withTiming(target.scale, timing));
   };
 
-  // If the card would hide the selected node, slide the graph up to keep it visible
+  // A search result is centered in the space above the card. A tapped node only
+  // moves if the card would hide it.
   useEffect(() => {
     const point = activeId ? layout.positions.get(activeId) : undefined;
     if (!point || !covered) return;
+    const timing = { duration: FIT_DURATION };
+    if (focus?.id === activeId) {
+      const zoom = Math.max(scale.get(), FOCUS_SCALE);
+      offsetX.set(withTiming(size.width / 2 - point.x * zoom, timing));
+      offsetY.set(withTiming((size.height - covered) / 2 - point.y * zoom, timing));
+      scale.set(withTiming(zoom, timing));
+      return;
+    }
     const overlap = offsetY.get() + point.y * scale.get() - (size.height - covered - CARD_CLEARANCE);
     if (overlap > 0) {
-      offsetY.set(withTiming(offsetY.get() - overlap, { duration: FIT_DURATION }));
+      offsetY.set(withTiming(offsetY.get() - overlap, timing));
     }
-  }, [activeId, covered, layout, size, offsetY, scale]);
+  }, [activeId, covered, focus, layout, size, offsetX, offsetY, scale]);
 
   const selectAt = (screenX: number, screenY: number, current: Viewport) => {
-    const targets = graph.nodes.flatMap(({ item, degree }) => {
+    const targets = visible.nodes.flatMap(({ item, degree }) => {
       const point = layout.positions.get(item.id);
       return point ? [{ id: item.id, ...point, radius: radiusFor(degree) }] : [];
     });
@@ -251,14 +282,14 @@ export function ZoomableGraph({ graph, selectedId, onSelect, onShowDetails }: Zo
           style={styles.viewport}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Network graph of ${graph.nodes.length} items and ${graph.edges.length} relationships`}
+          accessibilityLabel={`Network graph of ${visible.nodes.length} items and ${visible.edges.length} relationships`}
         >
           {fit && (
             <Animated.View
               pointerEvents="none"
               style={[styles.world, { width: layout.width, height: layout.height }, worldStyle]}
             >
-              <GraphDrawing graph={graph} layout={layout} selectedId={activeId} />
+              <GraphDrawing graph={visible} layout={layout} selectedId={activeId} />
             </Animated.View>
           )}
         </View>

@@ -1,13 +1,15 @@
 import React, { useCallback, useState } from 'react';
-import { BackHandler, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Keyboard, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Waypoints, X } from 'lucide-react-native';
 import { useItems } from '../hooks/useItems';
 import { useItemLinks } from '../hooks/useItemLinks';
-import { ZoomableGraph } from '../components/relations/zoomable-graph';
-import { buildGraph } from '../utils/graph';
+import { FocusRequest, ZoomableGraph } from '../components/relations/zoomable-graph';
+import { GraphToolbar, SearchResults } from '../components/relations/graph-toolbar';
+import { ItemCategory } from '../types/models';
+import { buildGraph, filterGraph, GraphNode, searchNodes } from '../utils/graph';
 import { withFrom } from '../utils/nav';
 
 const softShadow = {
@@ -24,27 +26,74 @@ export default function GraphScreen() {
   const { links } = useItemLinks();
   const graph = buildGraph(items, links);
 
-  // Kept here (and the screen stays mounted), so it survives a visit to the item screen
+  // Kept here (and the screen stays mounted), so these survive a visit to the item screen
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const isCardOpen = graph.nodes.some((n) => n.item.id === selectedId);
+  const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const [query, setQuery] = useState('');
+  const [hidden, setHidden] = useState<ReadonlySet<ItemCategory>>(() => new Set());
+
+  const visible = filterGraph(graph, hidden);
+  // Search covers hidden types too; picking a result shows its type again
+  const results = searchNodes(graph.nodes, query);
+  const isSearching = query.trim().length > 0;
+  const isCardOpen = visible.nodes.some((n) => n.item.id === selectedId);
+  const counts: Record<ItemCategory, number> = { link: 0, note: 0, file: 0 };
+  for (const { item } of graph.nodes) counts[item.category] += 1;
+
+  const selectByTap = (id: string | null) => {
+    Keyboard.dismiss();
+    setQuery('');
+    setFocus(null);
+    setSelectedId(id);
+  };
+
+  const showType = (category: ItemCategory) =>
+    setHidden((current) => new Set([...current].filter((c) => c !== category)));
+
+  const pickResult = ({ item }: GraphNode) => {
+    Keyboard.dismiss();
+    setQuery('');
+    showType(item.category);
+    setSelectedId(item.id);
+    setFocus({ id: item.id });
+  };
+
+  const toggleType = (category: ItemCategory) => {
+    if (hidden.has(category)) {
+      showType(category);
+      return;
+    }
+    // Hiding the selected item's type closes its card for good
+    if (graph.nodes.some((n) => n.item.id === selectedId && n.item.category === category)) {
+      setSelectedId(null);
+      setFocus(null);
+    }
+    setHidden(new Set([...hidden, category]));
+  };
 
   const close = useCallback(() => {
+    Keyboard.dismiss();
     setSelectedId(null);
+    setFocus(null);
+    setQuery('');
     router.replace('/relations');
-  }, [router, setSelectedId]);
+  }, [router, setSelectedId, setFocus, setQuery]);
 
-  // Android's Back button closes the details card first, then the graph. Only while
-  // this screen is focused: tab screens stay mounted after you leave them.
+  // Android's Back button clears the search, then closes the details card, then the
+  // graph. Only while this screen is focused: tab screens stay mounted after you leave them.
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (isCardOpen) setSelectedId(null);
+        if (isSearching) setQuery('');
+        else if (isCardOpen) setSelectedId(null);
         else close();
         return true;
       });
       return () => subscription.remove();
-    }, [close, isCardOpen, setSelectedId])
+    }, [close, isSearching, isCardOpen, setQuery, setSelectedId])
   );
+
+  const isFiltered = visible.nodes.length < graph.nodes.length;
 
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9]">
@@ -52,7 +101,9 @@ export default function GraphScreen() {
         <View className="flex-1 mr-3">
           <Text className="text-slate-900 text-xl font-extrabold tracking-tight">Network graph</Text>
           <Text className="text-slate-500 text-xs mt-0.5 font-medium">
-            {graph.nodes.length} linked items · {graph.edges.length}{' '}
+            {isFiltered ? `${visible.nodes.length} of ` : ''}
+            {graph.nodes.length} linked items · {visible.edges.length}
+            {isFiltered ? ` of ${graph.edges.length}` : ''}{' '}
             {graph.edges.length === 1 ? 'relationship' : 'relationships'}
           </Text>
         </View>
@@ -75,15 +126,35 @@ export default function GraphScreen() {
           <Text className="text-slate-500 text-xs text-center">Link two items to see them here.</Text>
         </View>
       ) : (
-        // Gestures need this wrapper; only this screen uses them
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          <ZoomableGraph
-            graph={graph}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onShowDetails={(id) => router.push(withFrom(`/item/${id}`, '/graph'))}
+        <>
+          <GraphToolbar
+            query={query}
+            onChangeQuery={setQuery}
+            onSubmit={() => results[0] && pickResult(results[0])}
+            hidden={hidden}
+            counts={counts}
+            onToggle={toggleType}
           />
-        </GestureHandlerRootView>
+          {/* Gestures need this wrapper; only this screen uses them */}
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <ZoomableGraph
+              graph={graph}
+              visible={visible}
+              focus={focus}
+              selectedId={selectedId}
+              onSelect={selectByTap}
+              onShowDetails={(id) => router.push(withFrom(`/item/${id}`, '/graph'))}
+            />
+            {visible.nodes.length === 0 && (
+              <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-10">
+                <Text className="text-slate-500 text-sm text-center">
+                  Everything is filtered out. Tap a type above to show it again.
+                </Text>
+              </View>
+            )}
+            {isSearching && <SearchResults results={results} onPick={pickResult} />}
+          </GestureHandlerRootView>
+        </>
       )}
     </SafeAreaView>
   );
