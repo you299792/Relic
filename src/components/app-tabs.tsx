@@ -75,9 +75,11 @@ export default function AppTabs() {
 
   // expo-router's <TabList asChild> rejects style arrays, so the static bar styles are
   // merged into the animated style, which makes a single object.
+  // Always set `display`: Reanimated merges style updates, so leaving the key out
+  // would not undo an earlier 'none' and the bar could stay invisible.
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
-    isTabBarHidden ? { display: 'none' } : undefined,
+    { display: isTabBarHidden ? ('none' as const) : ('flex' as const) },
   ]);
 
   const animatedTabBarStyle = useAnimatedStyle(() => ({
