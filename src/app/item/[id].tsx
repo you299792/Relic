@@ -31,6 +31,7 @@ import { RelicItem } from '../../types/models';
 import { ItemMenu } from '../../components/items/item-menu';
 import { ItemVideoPlayer } from '../../components/items/video-player';
 import { RelatedItems } from '../../components/items/related-items';
+import { FolderBadge } from '../../components/items/folder-badge';
 import { LinkPickerModal } from '../../components/items/link-picker-modal';
 import { getTypeMeta } from '../../components/items/type-meta';
 import { useItemLinks } from '../../hooks/useItemLinks';
@@ -266,6 +267,13 @@ export default function ItemDetailScreen() {
             <Text className="text-slate-400 text-xs font-medium">{item.savedAt || 'Saved'}</Text>
           </View>
         </View>
+
+        {/* --- FOLDER --- */}
+        {folder && (
+          <View className="mb-3">
+            <FolderBadge folder={folder} large />
+          </View>
+        )}
 
         {isEditing && (
           <>

@@ -33,6 +33,8 @@ import { VideoThumbnail } from './video-player';
 import { RelicItem } from '../../types/models';
 import { FolderRow, FolderRowData } from '../collections/folder-row';
 import { RelationBadge } from './relation-badge';
+import { FolderBadge } from './folder-badge';
+import { useCollections } from '../../hooks/useCollections';
 import { useItems } from '../../hooks/useItems';
 import { useItemLinks } from '../../hooks/useItemLinks';
 
@@ -133,6 +135,8 @@ interface ItemFeedProps {
   /** Nested folders shown above the items (filtered by the search query too). */
   subfolders?: FolderRowData[];
   onOpenFolder?: (id: string) => void;
+  /** Set on a folder's own screen, where labelling cards with that folder says nothing new. */
+  currentFolderId?: string;
 }
 
 /** Shared item feed used by Home and by collection folders: grid/list, sort, filters, item menu, FAB. */
@@ -149,6 +153,7 @@ export function ItemFeed({
   searchPlaceholder,
   subfolders = [],
   onOpenFolder,
+  currentFolderId,
 }: ItemFeedProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -159,6 +164,12 @@ export function ItemFeed({
   const { getRelatedIds } = useItemLinks();
   const existingIds = new Set(allItems.map((i) => i.id));
   const relationCount = (id: string) => getRelatedIds(id).filter((r) => existingIds.has(r)).length;
+  // Deleted folders aren't in this list, so their items get no label
+  const { collections } = useCollections();
+  const folderLabel = (item: RelicItem) =>
+    item.collectionId === currentFolderId
+      ? undefined
+      : collections.find((c) => c.id === item.collectionId);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [activeFilter, setActiveFilter] = useState('All');
 
@@ -256,6 +267,7 @@ export function ItemFeed({
           </Text>
         ) : null}
         <View className="flex-row flex-wrap items-center gap-1.5">
+          <FolderBadge folder={folderLabel(item)} />
           {item.tags && item.tags.length > 0 && (
             <View className="bg-slate-100 px-2 py-1 rounded-md">
               <Text className="text-slate-600 text-[10px] font-semibold tracking-wide">#{item.tags[0]}</Text>
@@ -309,6 +321,7 @@ export function ItemFeed({
           </View>
         ) : null}
         <View className="flex-row flex-wrap items-center gap-2">
+          <FolderBadge folder={folderLabel(item)} />
           {item.tags?.map((tag: string, i: number) => (
             <View key={i} className="bg-indigo-50/80 px-2.5 py-1 rounded-md">
               <Text className="text-indigo-600 text-xs font-semibold">#{tag}</Text>

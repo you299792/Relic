@@ -85,6 +85,7 @@ export default function CollectionScreen() {
     <>
       <ItemFeed
         title={collection.name}
+        currentFolderId={collection.id}
         subtitle={folderSummary({ itemCount: folderItems.length, folderCount: subfolders.length })}
         items={folderItems}
         subfolders={subfolders}
