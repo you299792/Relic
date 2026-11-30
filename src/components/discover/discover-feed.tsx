@@ -4,9 +4,8 @@ import {
   Text,
   TouchableOpacity,
   ActivityIndicator,
-  Linking,
-  ScrollView,
   FlatList,
+  RefreshControl,
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from 'react-native';
@@ -21,10 +20,11 @@ import {
   Image as ImageIcon,
   ArrowUp,
 } from 'lucide-react-native';
-import { useItems, INITIAL_ITEMS } from '../../hooks/useItems';
+import { useItems, restoreItem, INITIAL_ITEMS } from '../../hooks/useItems';
 import { normalizeUrl } from '../../services/duplicate';
 import { fetchPreviewImage } from '../../services/scraper';
 import { timeAgo } from '../../utils/date';
+import { confirmOpenLink } from '../../utils/open-link';
 import { tabBarHidden, useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import {
   buildInterests,
@@ -40,6 +40,8 @@ import {
   nextBatch,
   pickBatch,
 } from '../../services/discover';
+import { CategoryPickerButton } from './category-picker-button';
+import { ArticleSkeletonList } from './article-skeleton';
 
 const SAMPLE_IDS = new Set(INITIAL_ITEMS.map((i) => i.id));
 const SHOW_TOP_AFTER_PX = 900;
@@ -47,6 +49,8 @@ const SHOW_TOP_AFTER_PX = 900;
 const BACK_TO_TOP_BOTTOM = 124;
 /** How far it drops when the tab bar slides away, leaving a small bottom margin. */
 const BACK_TO_TOP_DROP = 100;
+/** Shortest time the skeleton shows on first open and on refresh, even if articles are instant. */
+const MIN_SKELETON_MS = 1000;
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -108,10 +112,11 @@ interface ArticleCardProps {
   article: DiscoverArticle;
   saved: boolean;
   saving: boolean;
-  onSave: (article: DiscoverArticle, image: string | null) => void;
+  /** Saves the article, or removes it if it's already saved. */
+  onToggleSave: (article: DiscoverArticle, image: string | null) => void;
 }
 
-const ArticleCard = memo(function ArticleCard({ article, saved, saving, onSave }: ArticleCardProps) {
+const ArticleCard = memo(function ArticleCard({ article, saved, saving, onToggleSave }: ArticleCardProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [previewDone, setPreviewDone] = useState(false);
   // Google News links are redirect pages with no preview image to find
@@ -139,7 +144,7 @@ const ArticleCard = memo(function ArticleCard({ article, saved, saving, onSave }
 
   return (
     <TouchableOpacity
-      onPress={() => Linking.openURL(article.url).catch(() => {})}
+      onPress={() => confirmOpenLink(article.url, article.title)}
       activeOpacity={0.9}
       className="bg-white rounded-[24px] mb-5 overflow-hidden"
       style={softShadow}
@@ -164,12 +169,14 @@ const ArticleCard = memo(function ArticleCard({ article, saved, saving, onSave }
           {age ? <Text className="text-slate-400 text-xs ml-1.5">{`· ${age}`}</Text> : null}
           <View className="flex-1" />
           <TouchableOpacity
-            onPress={() => onSave(article, image)}
-            disabled={saved || saving}
+            onPress={() => onToggleSave(article, image)}
+            disabled={saving}
             hitSlop={8}
             activeOpacity={0.7}
             className="w-9 h-9 rounded-full items-center justify-center"
-            accessibilityLabel={saved ? 'Saved' : 'Save to Relic'}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? 'Remove from saved' : 'Save to Relic'}
+            accessibilityState={{ selected: saved }}
           >
             {saving ? (
               <ActivityIndicator size="small" color="#6366F1" />
@@ -202,7 +209,7 @@ interface FeedResult {
 }
 
 export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
-  const { items, addItem } = useItems();
+  const { items, trashedItems, addItem, deleteItem } = useItems();
   const [interests, setInterests] = useState(() => buildInterests(items, SAMPLE_IDS));
   const [reloadToken, setReloadToken] = useState(0);
   const [result, setResult] = useState<FeedResult | null>(null);
@@ -212,12 +219,15 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const [done, setDone] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
+  /** True while the first load or a refresh is in progress. */
+  const [refreshing, setRefreshing] = useState(true);
 
   const forceRef = useRef(false);
   const seenRef = useRef<Set<string>>(new Set());
   const shownRef = useRef<DiscoverArticle[]>([]);
   const loadingMoreRef = useRef(false);
   const keyRef = useRef('');
+  const refreshStartRef = useRef(0);
   const listRef = useRef<FlatList<DiscoverArticle>>(null);
   const onTabBarScroll = useTabBarScroll();
 
@@ -286,7 +296,21 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
 
   const loading = !result || result.key !== requestKey;
   const failed = !loading && result.failed;
-  const visible = loading ? [] : shown;
+  const showSkeleton = loading || refreshing;
+  const visible = showSkeleton ? [] : shown;
+
+  // Times the first load from when the feed appears (declared before the effect that reads it)
+  useEffect(() => {
+    refreshStartRef.current = Date.now();
+  }, []);
+
+  // It ends once loading is done and the skeleton has shown for long enough
+  useEffect(() => {
+    if (!refreshing || loading) return;
+    const remaining = MIN_SKELETON_MS - (Date.now() - refreshStartRef.current);
+    const timer = setTimeout(() => setRefreshing(false), Math.max(0, remaining));
+    return () => clearTimeout(timer);
+  }, [refreshing, loading]);
 
   const savedUrls = useMemo(
     () => new Set(items.filter((i) => i.url).map((i) => normalizeUrl(i.url!))),
@@ -317,7 +341,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
 
   /** Appends the next batch when the user nears the bottom; refetches when the pool runs out. */
   const loadMore = useCallback(async () => {
-    if (loading || failed || done || !result || loadingMoreRef.current) return;
+    if (showSkeleton || failed || done || !result || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
     setLoadingMore(true);
     const key = keyRef.current;
@@ -346,10 +370,12 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  }, [loading, failed, done, result, trimmedQuery, scope, fetchPool, showArticles]);
+  }, [showSkeleton, failed, done, result, trimmedQuery, scope, fetchPool, showArticles]);
 
-  const refresh = () => {
-    scrollToTop();
+  /** Used by pulling down and by the refresh buttons. */
+  const loadNewArticles = () => {
+    refreshStartRef.current = Date.now();
+    setRefreshing(true);
     // Show the next unseen articles from the pool we already have; no network needed.
     if (!trimmedQuery && !loading && !failed && result) {
       const unseen = result.articles.filter((a) => !seenRef.current.has(a.id));
@@ -367,8 +393,34 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
     setReloadToken((n) => n + 1);
   };
 
-  const handleSave = useCallback(
+  /** For the refresh buttons, which may be pressed from further down the list. */
+  const refresh = () => {
+    scrollToTop();
+    loadNewArticles();
+  };
+
+  const handleToggleSave = useCallback(
     async (article: DiscoverArticle, image: string | null) => {
+      const url = normalizeUrl(article.url);
+      const hasSameUrl = (item: { url?: string }) => !!item.url && normalizeUrl(item.url) === url;
+
+      // Already saved: move every copy to Recently Deleted
+      const savedCopies = items.filter(hasSameUrl);
+      if (savedCopies.length > 0) {
+        await Promise.all(savedCopies.map((item) => deleteItem(item.id)));
+        return;
+      }
+
+      // Removed earlier: bring that item back, with its edits and relationships.
+      // One deleted along with a folder is left to be restored with the folder.
+      const [removed] = trashedItems
+        .filter((item) => !item.deletedWith && hasSameUrl(item))
+        .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''));
+      if (removed) {
+        await restoreItem(removed.id);
+        return;
+      }
+
       setSavingIds((prev) => new Set(prev).add(article.id));
       try {
         await addItem(
@@ -391,7 +443,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         });
       }
     },
-    [addItem]
+    [items, trashedItems, addItem, deleteItem]
   );
 
   const renderItem = useCallback(
@@ -400,10 +452,10 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         article={item}
         saved={savedUrls.has(normalizeUrl(item.url))}
         saving={savingIds.has(item.id)}
-        onSave={handleSave}
+        onToggleSave={handleToggleSave}
       />
     ),
-    [savedUrls, savingIds, handleSave]
+    [savedUrls, savingIds, handleToggleSave]
   );
 
   const categoryLabel = DISCOVER_CATEGORIES.find((c) => c.key === category)?.label ?? 'Discover';
@@ -436,34 +488,12 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       </View>
       <Text className="text-slate-500 text-xs mb-4">{subheading}</Text>
 
-      {!trimmedQuery && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-4 -mx-5"
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-        >
-          {DISCOVER_CATEGORIES.map((c) => {
-            const isActive = category === c.key;
-            return (
-              <TouchableOpacity
-                key={c.key}
-                onPress={() => setCategory(c.key)}
-                className={`px-3.5 py-2 rounded-full ${isActive ? 'bg-indigo-600' : 'bg-indigo-50'}`}
-              >
-                <Text className={`text-xs font-semibold ${isActive ? 'text-white' : 'text-indigo-600'}`}>{c.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+      {!trimmedQuery && <CategoryPickerButton selected={category} onSelect={setCategory} />}
     </View>
   );
 
-  const listEmpty = loading ? (
-    <View className="items-center py-10">
-      <ActivityIndicator color="#6366F1" />
-    </View>
+  const listEmpty = showSkeleton ? (
+    <ArticleSkeletonList />
   ) : failed ? (
     <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
       <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center mb-3">
@@ -509,6 +539,15 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         onEndReached={loadMore}
         onEndReachedThreshold={0.6}
         onScroll={onScroll}
+        refreshControl={
+          <RefreshControl
+            // The skeleton shows the progress, so the pull spinner goes away on release
+            refreshing={false}
+            onRefresh={loadNewArticles}
+            colors={['#6366F1']}
+            tintColor="#6366F1"
+          />
+        }
         scrollEventThrottle={16}
         initialNumToRender={4}
         maxToRenderPerBatch={4}

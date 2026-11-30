@@ -1,63 +1,51 @@
-import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  ScrollView, 
-  TouchableOpacity, 
+import React, { useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { withFrom } from '../utils/nav';
 import { DiscoverFeed } from '../components/discover/discover-feed';
+import { SearchResultCard } from '../components/search/search-result-card';
+import { useItems } from '../hooks/useItems';
+import { useCollections } from '../hooks/useCollections';
+import { useRecentSearches } from '../hooks/useRecentSearches';
+import { popularTags, searchItems, SEARCH_FILTERS, SearchFilter } from '../utils/search';
 import {
   Search as SearchIcon,
   X,
   Clock,
   TrendingUp,
-  FileText,
-  Link as LinkIcon,
-  Image as ImageIcon,
-  Folder
 } from 'lucide-react-native';
 
-// --- MOCK DATA ---
-const RECENT_SEARCHES = ['React Native', 'Design Systems', 'SQLite', 'UI Inspiration'];
-const SUGGESTED_TAGS = ['#react', '#design', '#tutorial', '#mindfulness', '#database'];
-
-const MOCK_RESULTS = [
-  { 
-    id: '1', 
-    title: 'The Art of Noticing', 
-    type: 'article', 
-    source: 'Medium', 
-    note: 'Fascinating read on how paying attention to the small details in life can drastically improve your creativity...',
-    collection: 'Mindfulness'
-  },
-  { 
-    id: '2', 
-    title: 'React Native Reanimated Docs', 
-    type: 'website', 
-    source: 'reactnative.dev', 
-    note: 'Need to dive deep into the shared value API. The new layout animations look incredibly smooth...',
-    collection: 'Dev Resources'
-  },
-  { 
-    id: '3', 
-    title: 'Minimalist Workspace Setup', 
-    type: 'image', 
-    source: 'Dribbble', 
-    note: 'Love the warm lighting and the wooden desk texture here. Great inspiration for my next desk setup.',
-    collection: 'Inspiration'
-  }
-];
-
-const FILTERS = ['All', 'Articles', 'Images', 'Notes', 'Links'];
+/** How many results show before "Show all", so the web feed below stays reachable. */
+const RESULT_LIMIT = 10;
+const TAG_LIMIT = 8;
 
 export default function SearchScreen() {
   const router = useRouter();
   const [query, setQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState<SearchFilter>('All');
+  /** The search for which "Show all" was pressed; a new search starts collapsed. */
+  const [expandedSearch, setExpandedSearch] = useState<string | null>(null);
+
+  const { items, loading } = useItems();
+  const { collections } = useCollections();
+  const { recent, addRecent, clearRecent } = useRecentSearches();
+
+  const folderNames = useMemo(
+    () => new Map(collections.map((c) => [c.id, c.name])),
+    [collections]
+  );
+  const results = useMemo(
+    () => searchItems(items, query, activeFilter, folderNames),
+    [items, query, activeFilter, folderNames]
+  );
+  const suggestedTags = useMemo(() => popularTags(items, TAG_LIMIT), [items]);
 
   // Shared shadow style for soft depth
   const softShadow = {
@@ -68,7 +56,17 @@ export default function SearchScreen() {
     elevation: 4,
   };
 
-  const isSearching = query.length > 0;
+  const trimmedQuery = query.trim();
+  // Picking a filter lists those items even before anything is typed
+  const showResults = trimmedQuery.length > 0 || activeFilter !== 'All';
+
+  const searchKey = `${activeFilter}:${trimmedQuery}`;
+  const shownResults = expandedSearch === searchKey ? results : results.slice(0, RESULT_LIMIT);
+
+  const openItem = (id: string) => {
+    addRecent(query);
+    router.push(withFrom(`/item/${id}`, '/search'));
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
@@ -91,6 +89,8 @@ export default function SearchScreen() {
             onChangeText={setQuery}
             autoCapitalize="none"
             autoCorrect={false}
+            returnKeyType="search"
+            onSubmitEditing={() => addRecent(query)}
           />
           {query.length > 0 && (
             <TouchableOpacity 
@@ -110,7 +110,7 @@ export default function SearchScreen() {
           showsHorizontalScrollIndicator={false} 
           contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
         >
-          {FILTERS.map((filter) => {
+          {SEARCH_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
             return (
               <TouchableOpacity 
@@ -136,96 +136,95 @@ export default function SearchScreen() {
       <DiscoverFeed
         query={query}
         header={
-          !isSearching ? (
+          !showResults ? (
             // Empty state: recent & suggested
           <View>
             {/* Recent Searches */}
+            {recent.length > 0 && (
             <View className="mb-10">
               <View className="flex-row items-center gap-2 mb-5">
                 <Clock color="#64748B" size={20} />
-                <Text className="text-slate-800 text-lg font-bold">Recent Searches</Text>
+                <Text className="text-slate-800 text-lg font-bold flex-1">Recent Searches</Text>
+                <TouchableOpacity onPress={clearRecent} hitSlop={8} accessibilityRole="button">
+                  <Text className="text-indigo-600 text-sm font-semibold">Clear</Text>
+                </TouchableOpacity>
               </View>
               <View className="flex-row flex-wrap gap-3">
-                {RECENT_SEARCHES.map((item, index) => (
-                  <TouchableOpacity 
-                    key={index}
-                    onPress={() => setQuery(item)}
+                {recent.map((term) => (
+                  <TouchableOpacity
+                    key={term}
+                    onPress={() => setQuery(term)}
                     className="bg-white px-4 py-3 rounded-xl flex-row items-center"
                     style={softShadow}
                   >
-                    <Text className="text-slate-600 font-medium text-sm">{item}</Text>
+                    <Text className="text-slate-600 font-medium text-sm">{term}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
+            )}
 
-            {/* Suggested Tags */}
+            {/* Suggested Tags: the ones on the most saved items */}
+            {suggestedTags.length > 0 && (
             <View className="mb-10">
               <View className="flex-row items-center gap-2 mb-5">
                 <TrendingUp color="#64748B" size={20} />
                 <Text className="text-slate-800 text-lg font-bold">Suggested Tags</Text>
               </View>
               <View className="flex-row flex-wrap gap-2.5">
-                {SUGGESTED_TAGS.map((tag, index) => (
+                {suggestedTags.map((tag) => (
                   <TouchableOpacity
-                    key={index}
-                    onPress={() => setQuery(tag.replace('#', ''))}
+                    key={tag}
+                    onPress={() => setQuery(tag)}
                     className="bg-indigo-50/80 px-4 py-2.5 rounded-xl"
                   >
-                    <Text className="text-indigo-600 font-semibold text-sm">{tag}</Text>
+                    <Text className="text-indigo-600 font-semibold text-sm">#{tag}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
-
-            </View>
-          ) : (
-            // Active state: search results
-          <View className="mb-6">
+            )}
+          </View>
+          ) : loading ? null : (
+            // Active state: the user's own items
+          <View className="mb-8">
             <Text className="text-slate-500 text-sm font-semibold mb-4">
-              Found {MOCK_RESULTS.length} results for "{query}"
+              {results.length} {results.length === 1 ? 'item' : 'items'} in your Relic
+              {trimmedQuery ? ` for "${trimmedQuery}"` : ''}
             </Text>
 
-            {MOCK_RESULTS.map((item) => (
-              <TouchableOpacity 
+            {results.length === 0 && (
+              <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
+                <Text className="text-slate-800 text-base font-bold mb-1">No saved items found</Text>
+                <Text className="text-slate-500 text-xs text-center">
+                  {activeFilter === 'All'
+                    ? 'Try a different word.'
+                    : `Nothing under ${activeFilter}. Try the All filter.`}
+                </Text>
+              </View>
+            )}
+
+            {shownResults.map((item) => (
+              <SearchResultCard
                 key={item.id}
-                onPress={() => router.push(withFrom(`/item/${item.id}`, '/search'))}
-                activeOpacity={0.9}
-                className="bg-white rounded-3xl p-5 mb-4 flex-row items-start"
-                style={softShadow}
-              >
-                {/* Icon Box */}
-                <View className="bg-indigo-50 p-3 rounded-2xl mr-4 mt-0.5">
-                  {item.type === 'article' && <FileText color="#6366F1" size={20} />}
-                  {item.type === 'website' && <LinkIcon color="#6366F1" size={20} />}
-                  {item.type === 'image' && <ImageIcon color="#6366F1" size={20} />}
-                </View>
-
-                {/* Content */}
-                <View className="flex-1">
-                  {/* Title */}
-                  <Text className="text-slate-800 font-bold text-base leading-snug mb-2" numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                  
-                  {/* Note Snippet */}
-                  <Text className="text-slate-500 text-xs leading-relaxed mb-3" numberOfLines={2}>
-                    "{item.note}"
-                  </Text>
-
-                  {/* Meta Row (Using gap-2 for perfect spacing) */}
-                  <View className="flex-row items-center gap-2">
-                    <View className="flex-row items-center gap-1">
-                      <Folder color="#94A3B8" size={12} />
-                      <Text className="text-slate-500 text-xs font-medium">{item.collection}</Text>
-                    </View>
-                    <Text className="text-slate-300 text-[10px]">●</Text>
-                    <Text className="text-slate-500 text-xs font-medium">{item.source}</Text>
-                  </View>
-                </View>
-              </TouchableOpacity>
+                item={item}
+                folderName={item.collectionId ? folderNames.get(item.collectionId) : undefined}
+                onPress={() => openItem(item.id)}
+              />
             ))}
-            </View>
+
+            {shownResults.length < results.length && (
+              <TouchableOpacity
+                onPress={() => setExpandedSearch(searchKey)}
+                accessibilityRole="button"
+                className="bg-indigo-50 py-3 rounded-2xl items-center"
+              >
+                <Text className="text-indigo-600 text-sm font-semibold">
+                  Show all {results.length}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
           )
         }
       />
