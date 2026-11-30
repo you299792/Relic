@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Linking,
   FlatList,
+  RefreshControl,
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from 'react-native';
@@ -47,6 +48,8 @@ const SHOW_TOP_AFTER_PX = 900;
 const BACK_TO_TOP_BOTTOM = 124;
 /** How far it drops when the tab bar slides away, leaving a small bottom margin. */
 const BACK_TO_TOP_DROP = 100;
+/** Keeps the pull-to-refresh spinner up long enough to be seen when new articles are instant. */
+const MIN_PULL_SPINNER_MS = 600;
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -212,6 +215,8 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const [done, setDone] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
+  /** True while a pull-to-refresh is in progress. */
+  const [pulling, setPulling] = useState(false);
 
   const forceRef = useRef(false);
   const seenRef = useRef<Set<string>>(new Set());
@@ -286,7 +291,15 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
 
   const loading = !result || result.key !== requestKey;
   const failed = !loading && result.failed;
-  const visible = loading ? [] : shown;
+  // A pull keeps the current articles on screen until the new ones arrive
+  const visible = loading && !pulling ? [] : shown;
+
+  // The pull ends once nothing is loading any more
+  useEffect(() => {
+    if (!pulling || loading) return;
+    const timer = setTimeout(() => setPulling(false), MIN_PULL_SPINNER_MS);
+    return () => clearTimeout(timer);
+  }, [pulling, loading]);
 
   const savedUrls = useMemo(
     () => new Set(items.filter((i) => i.url).map((i) => normalizeUrl(i.url!))),
@@ -348,8 +361,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
     }
   }, [loading, failed, done, result, trimmedQuery, scope, fetchPool, showArticles]);
 
-  const refresh = () => {
-    scrollToTop();
+  const loadNewArticles = () => {
     // Show the next unseen articles from the pool we already have; no network needed.
     if (!trimmedQuery && !loading && !failed && result) {
       const unseen = result.articles.filter((a) => !seenRef.current.has(a.id));
@@ -365,6 +377,18 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
     if (personalized) setInterests(buildInterests(items, SAMPLE_IDS));
     forceRef.current = true;
     setReloadToken((n) => n + 1);
+  };
+
+  /** For the refresh buttons, which may be pressed from further down the list. */
+  const refresh = () => {
+    scrollToTop();
+    loadNewArticles();
+  };
+
+  /** Pulling down at the top of the list. */
+  const handlePull = () => {
+    setPulling(true);
+    loadNewArticles();
   };
 
   const handleSave = useCallback(
@@ -441,9 +465,12 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   );
 
   const listEmpty = loading ? (
+    // The pull spinner is already showing
+    pulling ? undefined : (
     <View className="items-center py-10">
       <ActivityIndicator color="#6366F1" />
     </View>
+    )
   ) : failed ? (
     <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
       <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center mb-3">
@@ -489,6 +516,14 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         onEndReached={loadMore}
         onEndReachedThreshold={0.6}
         onScroll={onScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={handlePull}
+            colors={['#6366F1']}
+            tintColor="#6366F1"
+          />
+        }
         scrollEventThrottle={16}
         initialNumToRender={4}
         maxToRenderPerBatch={4}
