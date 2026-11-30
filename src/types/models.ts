@@ -20,6 +20,8 @@ export interface RelicItem {
   savedAt: string;
   /** Set while the item is in Recently Deleted. */
   deletedAt?: string | null;
+  /** Set when deleted together with a folder: that folder's id. They are restored together. */
+  deletedWith?: string | null;
 }
 
 /** A two-way "related items" connection. Stored once; check both ids. */

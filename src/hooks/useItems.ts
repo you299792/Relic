@@ -139,7 +139,33 @@ const patchItem = (id: string, changes: Partial<RelicItem>) =>
   mutate((all) => all.map((item) => (item.id === id ? { ...item, ...changes } : item)));
 
 export function restoreItem(id: string) {
-  return patchItem(id, { deletedAt: null });
+  return patchItem(id, { deletedAt: null, deletedWith: null });
+}
+
+/** Moves the items in a folder being deleted to Recently Deleted, as its group. */
+export function trashItemsWithFolder(
+  folderIds: ReadonlySet<string>,
+  rootId: string,
+  deletedAt: string
+) {
+  return mutate((all) => {
+    const inFolder = (item: RelicItem) =>
+      !isDeleted(item) && !!item.collectionId && folderIds.has(item.collectionId);
+    if (!all.some(inFolder)) return all;
+    return all.map((item) =>
+      inFolder(item) ? { ...item, deletedAt, deletedWith: rootId } : item
+    );
+  });
+}
+
+/** Restores the items that were deleted together with a folder. */
+export function restoreItemsDeletedWith(rootId: string) {
+  return mutate((all) => {
+    if (!all.some((item) => item.deletedWith === rootId)) return all;
+    return all.map((item) =>
+      item.deletedWith === rootId ? { ...item, deletedAt: null, deletedWith: null } : item
+    );
+  });
 }
 
 /**

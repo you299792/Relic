@@ -4,8 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowLeft, Folder, LucideIcon, RotateCcw, Trash2 } from 'lucide-react-native';
 import { restoreItem, useItems } from '../hooks/useItems';
-import { restoreCollection, useCollections } from '../hooks/useCollections';
-import { deleteFolderForever, deleteItemsForever, emptyTrash, purgeExpired } from '../services/trash';
+import { useCollections } from '../hooks/useCollections';
+import {
+  deleteFolderForever,
+  deleteItemsForever,
+  emptyTrash,
+  purgeExpired,
+  restoreFolder,
+} from '../services/trash';
 import { getTypeMeta } from '../components/items/type-meta';
 import { confirmDestructive } from '../utils/confirm';
 import { daysLeft, folderGroupIds, RETENTION_DAYS } from '../utils/trash';
@@ -107,7 +113,15 @@ export default function TrashScreen() {
   const router = useRouter();
   const { items, trashedItems } = useItems();
   const { allCollections, trashedFolders } = useCollections();
-  const isEmpty = trashedItems.length === 0 && trashedFolders.length === 0;
+  // Items deleted with a folder are part of its entry. If that folder's entry is
+  // ever missing, they are listed on their own so they can still be restored
+  const folderEntries = new Set(trashedFolders.map((f) => f.id));
+  const looseItems = trashedItems.filter(
+    (i) => !i.deletedWith || !folderEntries.has(i.deletedWith)
+  );
+  const countDeletedWith = (rootId: string) =>
+    trashedItems.filter((i) => i.deletedWith === rootId).length;
+  const isEmpty = looseItems.length === 0 && trashedFolders.length === 0;
 
   const goBack = useCallback(() => router.replace('/menu'), [router]);
   const [now, setNow] = useState(() => Date.now());
@@ -127,8 +141,11 @@ export default function TrashScreen() {
 
   const folderDetail = (rootId: string) => {
     const ids = new Set(folderGroupIds(allCollections, rootId));
-    const itemCount = items.filter((i) => i.collectionId && ids.has(i.collectionId)).length;
-    const parts = [`${plural(itemCount, 'item')} on Home`];
+    const onHome = items.filter((i) => i.collectionId && ids.has(i.collectionId)).length;
+    const deleted = countDeletedWith(rootId);
+    const parts: string[] = [];
+    if (deleted > 0) parts.push(`${plural(deleted, 'item')} deleted with it`);
+    if (onHome > 0 || deleted === 0) parts.push(`${plural(onHome, 'item')} on Home`);
     if (ids.size > 1) parts.unshift(plural(ids.size - 1, 'subfolder'));
     return parts.join(' · ');
   };
@@ -195,11 +212,17 @@ export default function TrashScreen() {
               detail={folderDetail(folder.id)}
               deletedAt={folder.deletedAt!}
               now={now}
-              onRestore={() => restoreCollection(folder.id)}
+              onRestore={() =>
+                restoreFolder(folder.id).catch((err) =>
+                  console.error('Failed to restore folder:', err)
+                )
+              }
               onDeleteForever={() =>
                 confirmDestructive(
                   'Delete folder forever?',
-                  `“${folder.name}” and any subfolders deleted with it can’t be restored. Their items are kept, outside any folder.`,
+                  countDeletedWith(folder.id) > 0
+                    ? `“${folder.name}”, its subfolders and the ${plural(countDeletedWith(folder.id), 'item')} deleted with it will be permanently deleted, along with their relationships. This can’t be undone.`
+                    : `“${folder.name}” and any subfolders deleted with it can’t be restored. Items on Home are kept, outside any folder.`,
                   'Delete forever',
                   () =>
                     deleteFolderForever(folder.id).catch((err) =>
@@ -210,8 +233,8 @@ export default function TrashScreen() {
             />
           ))}
 
-          {trashedItems.length > 0 && <SectionTitle>ITEMS</SectionTitle>}
-          {newestFirst(trashedItems).map((item) => (
+          {looseItems.length > 0 && <SectionTitle>ITEMS</SectionTitle>}
+          {newestFirst(looseItems).map((item) => (
             <TrashRow
               key={item.id}
               icon={getTypeMeta(item).Icon}

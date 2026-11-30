@@ -9,6 +9,9 @@ import { useCollections } from '../../hooks/useCollections';
 import { ItemFeed } from '../../components/items/item-feed';
 import { CreateFolderModal } from '../../components/collections/create-folder-modal';
 import { folderSummary } from '../../components/collections/folder-row';
+import { DeleteFolderModal } from '../../components/collections/delete-folder-modal';
+import { trashFolder } from '../../services/trash';
+import { folderTreeIds } from '../../utils/trash';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -29,7 +32,8 @@ export default function CollectionScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { items, deleteItem } = useItems();
-  const { collections, loading, addCollection, deleteCollection } = useCollections();
+  const { collections, loading, addCollection } = useCollections();
+  const [deleteVisible, setDeleteVisible] = useState(false);
   const [createVisible, setCreateVisible] = useState(false);
   const [addMenuVisible, setAddMenuVisible] = useState(false);
 
@@ -64,10 +68,16 @@ export default function CollectionScreen() {
       folderCount: collections.filter((x) => x.parentId === c.id).length,
     }));
 
-  const handleDelete = () => {
-    // Nested folders go too. Their items stay on Home and remember their folder,
-    // so restoring it from Recently Deleted puts them back
-    deleteCollection(collection.id);
+  // What deleting this folder would affect, subfolders included
+  const treeIds = new Set(folderTreeIds(collections, collection.id));
+  const itemsInTree = items.filter((i) => i.collectionId && treeIds.has(i.collectionId));
+
+  // Nested folders always go too. Items either go with them or stay on Home
+  const handleDelete = (withItems: boolean) => {
+    setDeleteVisible(false);
+    trashFolder(collection.id, withItems).catch((err) =>
+      console.error('Failed to delete folder:', err)
+    );
     goBack();
   };
 
@@ -86,7 +96,7 @@ export default function CollectionScreen() {
         emptyHint="Tap the + button to add a note, file, link or folder."
         headerRight={
             <TouchableOpacity
-              onPress={handleDelete}
+              onPress={() => setDeleteVisible(true)}
               className="bg-white p-3 rounded-full"
               style={softShadow}
               accessibilityLabel="Delete folder"
@@ -134,6 +144,14 @@ export default function CollectionScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <DeleteFolderModal
+        visible={deleteVisible}
+        folderName={collection.name}
+        subfolderCount={treeIds.size - 1}
+        itemCount={itemsInTree.length}
+        onClose={() => setDeleteVisible(false)}
+        onConfirm={handleDelete}
+      />
       <CreateFolderModal
         visible={createVisible}
         title={`NEW FOLDER IN ${collection.name.toUpperCase()}`}

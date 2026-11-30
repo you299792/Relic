@@ -39,7 +39,14 @@ export function activeCollections(all: Collection[]): Collection[] {
  * restored together. Subfolders deleted earlier keep their own group.
  */
 export function trashFolderTree(all: Collection[], id: string, deletedAt: string): Collection[] {
-  if (!all.some((c) => c.id === id && !isDeleted(c))) return all;
+  const group = new Set(folderTreeIds(all, id));
+  if (group.size === 0) return all;
+  return all.map((c) => (group.has(c.id) ? { ...c, deletedAt, deletedWith: id } : c));
+}
+
+/** A folder and every folder nested in it, leaving out any already deleted. */
+export function folderTreeIds(all: Collection[], id: string): string[] {
+  if (!all.some((c) => c.id === id && !isDeleted(c))) return [];
   const group = new Set([id]);
   let grew = true;
   while (grew) {
@@ -51,7 +58,7 @@ export function trashFolderTree(all: Collection[], id: string, deletedAt: string
       }
     }
   }
-  return all.map((c) => (group.has(c.id) ? { ...c, deletedAt, deletedWith: id } : c));
+  return [...group];
 }
 
 /** The ids deleted together with the folder `rootId`, including itself. */
