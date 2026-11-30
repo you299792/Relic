@@ -41,6 +41,7 @@ import {
   pickBatch,
 } from '../../services/discover';
 import { CategoryPickerButton } from './category-picker-button';
+import { ArticleSkeletonList } from './article-skeleton';
 
 const SAMPLE_IDS = new Set(INITIAL_ITEMS.map((i) => i.id));
 const SHOW_TOP_AFTER_PX = 900;
@@ -48,8 +49,8 @@ const SHOW_TOP_AFTER_PX = 900;
 const BACK_TO_TOP_BOTTOM = 124;
 /** How far it drops when the tab bar slides away, leaving a small bottom margin. */
 const BACK_TO_TOP_DROP = 100;
-/** Keeps the pull-to-refresh spinner up long enough to be seen when new articles are instant. */
-const MIN_PULL_SPINNER_MS = 600;
+/** Shortest time the skeleton shows on a refresh, so an instant one is still visible. */
+const MIN_REFRESH_SKELETON_MS = 600;
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -218,14 +219,15 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const [done, setDone] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
-  /** True while a pull-to-refresh is in progress. */
-  const [pulling, setPulling] = useState(false);
+  /** True while a refresh is in progress. */
+  const [refreshing, setRefreshing] = useState(false);
 
   const forceRef = useRef(false);
   const seenRef = useRef<Set<string>>(new Set());
   const shownRef = useRef<DiscoverArticle[]>([]);
   const loadingMoreRef = useRef(false);
   const keyRef = useRef('');
+  const refreshStartRef = useRef(0);
   const listRef = useRef<FlatList<DiscoverArticle>>(null);
   const onTabBarScroll = useTabBarScroll();
 
@@ -294,15 +296,16 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
 
   const loading = !result || result.key !== requestKey;
   const failed = !loading && result.failed;
-  // A pull keeps the current articles on screen until the new ones arrive
-  const visible = loading && !pulling ? [] : shown;
+  const showSkeleton = loading || refreshing;
+  const visible = showSkeleton ? [] : shown;
 
-  // The pull ends once nothing is loading any more
+  // A refresh ends once loading is done and the skeleton has shown for long enough
   useEffect(() => {
-    if (!pulling || loading) return;
-    const timer = setTimeout(() => setPulling(false), MIN_PULL_SPINNER_MS);
+    if (!refreshing || loading) return;
+    const remaining = MIN_REFRESH_SKELETON_MS - (Date.now() - refreshStartRef.current);
+    const timer = setTimeout(() => setRefreshing(false), Math.max(0, remaining));
     return () => clearTimeout(timer);
-  }, [pulling, loading]);
+  }, [refreshing, loading]);
 
   const savedUrls = useMemo(
     () => new Set(items.filter((i) => i.url).map((i) => normalizeUrl(i.url!))),
@@ -333,7 +336,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
 
   /** Appends the next batch when the user nears the bottom; refetches when the pool runs out. */
   const loadMore = useCallback(async () => {
-    if (loading || failed || done || !result || loadingMoreRef.current) return;
+    if (showSkeleton || failed || done || !result || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
     setLoadingMore(true);
     const key = keyRef.current;
@@ -362,9 +365,12 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  }, [loading, failed, done, result, trimmedQuery, scope, fetchPool, showArticles]);
+  }, [showSkeleton, failed, done, result, trimmedQuery, scope, fetchPool, showArticles]);
 
+  /** Used by pulling down and by the refresh buttons. */
   const loadNewArticles = () => {
+    refreshStartRef.current = Date.now();
+    setRefreshing(true);
     // Show the next unseen articles from the pool we already have; no network needed.
     if (!trimmedQuery && !loading && !failed && result) {
       const unseen = result.articles.filter((a) => !seenRef.current.has(a.id));
@@ -385,12 +391,6 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   /** For the refresh buttons, which may be pressed from further down the list. */
   const refresh = () => {
     scrollToTop();
-    loadNewArticles();
-  };
-
-  /** Pulling down at the top of the list. */
-  const handlePull = () => {
-    setPulling(true);
     loadNewArticles();
   };
 
@@ -487,13 +487,8 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
     </View>
   );
 
-  const listEmpty = loading ? (
-    // The pull spinner is already showing
-    pulling ? undefined : (
-    <View className="items-center py-10">
-      <ActivityIndicator color="#6366F1" />
-    </View>
-    )
+  const listEmpty = showSkeleton ? (
+    <ArticleSkeletonList />
   ) : failed ? (
     <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
       <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center mb-3">
@@ -541,8 +536,9 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         onScroll={onScroll}
         refreshControl={
           <RefreshControl
-            refreshing={pulling}
-            onRefresh={handlePull}
+            // The skeleton shows the progress, so the pull spinner goes away on release
+            refreshing={false}
+            onRefresh={loadNewArticles}
             colors={['#6366F1']}
             tintColor="#6366F1"
           />
