@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useItems } from '../../hooks/useItems';
+import { useCollections } from '../../hooks/useCollections';
 import { RelicItem } from '../../types/models';
 import { ItemMenu } from '../../components/items/item-menu';
 import { ItemVideoPlayer } from '../../components/items/video-player';
@@ -52,12 +53,15 @@ export default function ItemDetailScreen() {
   }>();
   const router = useRouter();
   const { items, deleteItem, updateItem } = useItems();
+  const { collections } = useCollections();
   const { getRelatedIds, addLink, removeLink } = useItemLinks();
   const [isPickerVisible, setPickerVisible] = useState(false);
   const [isImageViewerVisible, setImageViewerVisible] = useState(false);
   const item = items.find((i) => i.id === id);
   // Back always returns to the screen the user came from (falls back to the item's folder, then Home)
-  const origin = from ?? (item?.collectionId ? `/collection/${item.collectionId}` : '/');
+  // (its folder may be in Recently Deleted)
+  const folder = collections.find((c) => c.id === item?.collectionId);
+  const origin = from ?? (folder ? `/collection/${folder.id}` : '/');
   // Related items opened on the way here; deleted ones are skipped
   const trailIds = (trail ?? '').split(',').filter((t) => items.some((i) => i.id === t));
   const previousId = trailIds[trailIds.length - 1];

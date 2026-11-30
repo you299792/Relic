@@ -28,7 +28,7 @@ const ADD_OPTIONS = [
 export default function CollectionScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { items, deleteItem, clearCollections } = useItems();
+  const { items, deleteItem } = useItems();
   const { collections, loading, addCollection, deleteCollection } = useCollections();
   const [createVisible, setCreateVisible] = useState(false);
   const [addMenuVisible, setAddMenuVisible] = useState(false);
@@ -65,9 +65,9 @@ export default function CollectionScreen() {
     }));
 
   const handleDelete = () => {
-    // Also removes nested folders; their items return to Home un-filed
-    const removed = deleteCollection(collection.id);
-    clearCollections(removed);
+    // Nested folders go too. Their items stay on Home and remember their folder,
+    // so restoring it from Recently Deleted puts them back
+    deleteCollection(collection.id);
     goBack();
   };
 

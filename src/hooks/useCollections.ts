@@ -1,6 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Collection } from '../types/models';
+import {
+  activeCollections,
+  removeFolders,
+  restoreFolderGroup,
+  trashedFolderRoots,
+  trashFolderTree,
+} from '../utils/trash';
 
 const STORAGE_KEY = '@relic_collections_v1';
 
@@ -14,36 +21,71 @@ export const COLLECTION_COLORS = [
   '#EF4444',
 ];
 
+/** Every folder, including those in Recently Deleted. */
 let inMemory: Collection[] | null = null;
+let pendingLoad: Promise<Collection[]> | null = null;
 const listeners = new Set<(c: Collection[]) => void>();
 
-function publish(next: Collection[]) {
+/** Reads the saved folders once. A failed read is not cached, so it can be retried. */
+export function loadCollections(): Promise<Collection[]> {
+  if (inMemory) return Promise.resolve(inMemory);
+  pendingLoad ??= AsyncStorage.getItem(STORAGE_KEY)
+    .then((stored) => {
+      const parsed: Collection[] = stored ? JSON.parse(stored) : [];
+      inMemory = parsed;
+      listeners.forEach((l) => l(parsed));
+      return parsed;
+    })
+    .finally(() => {
+      pendingLoad = null;
+    });
+  return pendingLoad;
+}
+
+/** Updates open screens right away, then writes to storage. */
+async function apply(change: (all: Collection[]) => Collection[]) {
+  const current = inMemory ?? [];
+  const next = change(current);
+  if (next === current) return;
   inMemory = next;
   listeners.forEach((l) => l(next));
-  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch((err) =>
-    console.error('Failed to persist collections:', err)
-  );
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch (err) {
+    console.error('Failed to persist collections:', err);
+  }
+}
+
+/** Applies a change only once the saved folders have loaded, so none are overwritten. */
+function mutate(change: (all: Collection[]) => Collection[]) {
+  if (inMemory) return apply(change);
+  return loadCollections()
+    .then(() => apply(change))
+    .catch((err) => console.error('Failed to update collections:', err));
+}
+
+export function restoreCollection(rootId: string) {
+  return mutate((all) => restoreFolderGroup(all, rootId));
+}
+
+/** Removes folders for good. Use `services/trash`, which also tidies up their items. */
+export function purgeCollections(ids: ReadonlySet<string>) {
+  return mutate((all) => removeFolders(all, ids));
 }
 
 export function useCollections() {
-  const [collections, setCollections] = useState<Collection[]>(() => inMemory ?? []);
+  const [all, setAll] = useState<Collection[]>(() => inMemory ?? []);
   const [loading, setLoading] = useState(() => !inMemory);
 
   useEffect(() => {
     let mounted = true;
-    const listener = (c: Collection[]) => mounted && setCollections(c);
+    const listener = (c: Collection[]) => mounted && setAll(c);
     listeners.add(listener);
 
-    if (!inMemory) {
-      AsyncStorage.getItem(STORAGE_KEY)
-        .then((stored) => {
-          const parsed: Collection[] = stored ? JSON.parse(stored) : [];
-          inMemory = parsed;
-          if (mounted) setCollections(parsed);
-        })
-        .catch((err) => console.error('Failed to load collections:', err))
-        .finally(() => mounted && setLoading(false));
-    }
+    loadCollections()
+      .then(listener)
+      .catch((err) => console.error('Failed to load collections:', err))
+      .finally(() => mounted && setLoading(false));
 
     return () => {
       mounted = false;
@@ -51,40 +93,41 @@ export function useCollections() {
     };
   }, []);
 
+  const collections = useMemo(() => activeCollections(all), [all]);
+  const trashedFolders = useMemo(() => trashedFolderRoots(all), [all]);
+
   const addCollection = useCallback(
     (name: string, color: string, parentId: string | null = null): Collection | null => {
-    const trimmed = name.trim();
-    if (!trimmed) return null;
-    const created: Collection = {
-      id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
-      name: trimmed,
-      color,
-      parentId,
-      createdAt: new Date().toISOString(),
-    };
-    publish([created, ...(inMemory ?? [])]);
-    return created;
+      const trimmed = name.trim();
+      if (!trimmed) return null;
+      const created: Collection = {
+        id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+        name: trimmed,
+        color,
+        parentId,
+        createdAt: new Date().toISOString(),
+      };
+      mutate((current) => [created, ...current]);
+      return created;
     },
     []
   );
 
-  /** Deletes a folder and all folders nested in it. Returns every removed id. */
-  const deleteCollection = useCallback((id: string): string[] => {
-    const all = inMemory ?? [];
-    const removed = new Set<string>([id]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const c of all) {
-        if (c.parentId && removed.has(c.parentId) && !removed.has(c.id)) {
-          removed.add(c.id);
-          grew = true;
-        }
-      }
-    }
-    publish(all.filter((c) => !removed.has(c.id)));
-    return [...removed];
+  /** Moves a folder, and all folders nested in it, to Recently Deleted. */
+  const deleteCollection = useCallback((id: string) => {
+    const deletedAt = new Date().toISOString();
+    return mutate((current) => trashFolderTree(current, id, deletedAt));
   }, []);
 
-  return { collections, loading, addCollection, deleteCollection };
+  return {
+    /** Folders that aren't deleted. */
+    collections,
+    /** All stored folders, deleted ones included. */
+    allCollections: all,
+    /** Deleted folders as listed in Recently Deleted. */
+    trashedFolders,
+    loading,
+    addCollection,
+    deleteCollection,
+  };
 }

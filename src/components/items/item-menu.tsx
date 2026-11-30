@@ -53,7 +53,7 @@ export function ItemMenu({
               <>
                 <Text className="text-slate-900 text-lg font-extrabold mb-1.5">Delete item?</Text>
                 <Text className="text-slate-500 text-sm mb-5" numberOfLines={2}>
-                  {`"${title}" will be permanently removed. This can't be undone.`}
+                  {`"${title}" will move to Recently Deleted. You can restore it for 30 days.`}
                 </Text>
                 <View className="flex-row gap-3">
                   <TouchableOpacity
