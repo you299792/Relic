@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ActivityIndicator,
-  Linking,
   FlatList,
   RefreshControl,
   NativeScrollEvent,
@@ -25,6 +24,7 @@ import { useItems, INITIAL_ITEMS } from '../../hooks/useItems';
 import { normalizeUrl } from '../../services/duplicate';
 import { fetchPreviewImage } from '../../services/scraper';
 import { timeAgo } from '../../utils/date';
+import { confirmOpenLink } from '../../utils/open-link';
 import { tabBarHidden, useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import {
   buildInterests,
@@ -142,7 +142,7 @@ const ArticleCard = memo(function ArticleCard({ article, saved, saving, onSave }
 
   return (
     <TouchableOpacity
-      onPress={() => Linking.openURL(article.url).catch(() => {})}
+      onPress={() => confirmOpenLink(article.url, article.title)}
       activeOpacity={0.9}
       className="bg-white rounded-[24px] mb-5 overflow-hidden"
       style={softShadow}
