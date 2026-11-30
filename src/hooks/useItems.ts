@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
 import { checkDuplicateItem } from '../services/duplicate';
-import { removeLinksForItem } from './useItemLinks';
-import { removeGraphPosition } from './useGraphPositions';
+import { isDeleted } from '../utils/trash';
 
 const STORAGE_KEY = '@relic_items_archive_v1';
 
@@ -84,54 +83,114 @@ export const INITIAL_ITEMS: RelicItem[] = [
   },
 ];
 
-// In-memory cache + listeners to notify all mounted hooks across screens
+// In-memory cache + listeners to notify all mounted hooks across screens.
+// The cache holds every item, including those in Recently Deleted.
 let inMemoryItems: RelicItem[] | null = null;
+let pendingLoad: Promise<RelicItem[]> | null = null;
 const listeners = new Set<(items: RelicItem[]) => void>();
 
 function notifyListeners(items: RelicItem[]) {
   listeners.forEach((listener) => listener(items));
 }
 
+/** Reads the saved items once. A failed read is not cached, so it can be retried. */
+export function loadItems(): Promise<RelicItem[]> {
+  if (inMemoryItems) return Promise.resolve(inMemoryItems);
+  pendingLoad ??= AsyncStorage.getItem(STORAGE_KEY)
+    .then(async (stored) => {
+      const loaded: RelicItem[] = stored ? JSON.parse(stored) : INITIAL_ITEMS;
+      if (!stored) await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      inMemoryItems = loaded;
+      notifyListeners(loaded);
+      return loaded;
+    })
+    .finally(() => {
+      pendingLoad = null;
+    });
+  return pendingLoad;
+}
+
+/** Updates open screens right away, then writes to storage. */
+async function apply(change: (all: RelicItem[]) => RelicItem[]) {
+  const current = inMemoryItems ?? [];
+  const updated = change(current);
+  if (updated === current) return;
+  inMemoryItems = updated;
+  notifyListeners(updated);
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to persist items:', err);
+  }
+}
+
+/**
+ * Applies a change only once the saved items have loaded. Without this, an early
+ * change could overwrite them with the sample items shown while loading.
+ */
+function mutate(change: (all: RelicItem[]) => RelicItem[]) {
+  if (inMemoryItems) return apply(change);
+  return loadItems()
+    .then(() => apply(change))
+    .catch((err) => console.error('Failed to update items:', err));
+}
+
+const patchItem = (id: string, changes: Partial<RelicItem>) =>
+  mutate((all) => all.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+
+export function restoreItem(id: string) {
+  return patchItem(id, { deletedAt: null });
+}
+
+/**
+ * Removes items for good, but only ones in Recently Deleted. Use
+ * `services/trash`, which also removes their relationships.
+ */
+export function purgeItems(ids: ReadonlySet<string>) {
+  return mutate((all) => {
+    const next = all.filter((item) => !(isDeleted(item) && ids.has(item.id)));
+    return next.length === all.length ? all : next;
+  });
+}
+
+/** Takes every item, deleted ones included, out of folders that no longer exist. */
+export function removeFromCollections(collectionIds: ReadonlySet<string>) {
+  return mutate((all) => {
+    const inRemoved = (item: RelicItem) =>
+      !!item.collectionId && collectionIds.has(item.collectionId);
+    if (!all.some(inRemoved)) return all;
+    return all.map((item) => (inRemoved(item) ? { ...item, collectionId: null } : item));
+  });
+}
+
 export function useItems() {
-  const [items, setItems] = useState<RelicItem[]>(() => inMemoryItems || INITIAL_ITEMS);
+  const [allItems, setAllItems] = useState<RelicItem[]>(() => inMemoryItems || INITIAL_ITEMS);
   const [loading, setLoading] = useState<boolean>(() => !inMemoryItems);
 
   useEffect(() => {
     let isMounted = true;
 
     const listener = (newItems: RelicItem[]) => {
-      if (isMounted) setItems(newItems);
+      if (isMounted) setAllItems(newItems);
     };
     listeners.add(listener);
 
-    async function load() {
-      try {
-        const stored = await AsyncStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed: RelicItem[] = JSON.parse(stored);
-          inMemoryItems = parsed;
-          if (isMounted) setItems(parsed);
-        } else {
-          inMemoryItems = INITIAL_ITEMS;
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_ITEMS));
-          if (isMounted) setItems(INITIAL_ITEMS);
-        }
-      } catch (err) {
-        console.error('Failed to load items from storage:', err);
-      } finally {
+    loadItems()
+      .then(listener)
+      .catch((err) => console.error('Failed to load items from storage:', err))
+      .finally(() => {
         if (isMounted) setLoading(false);
-      }
-    }
-
-    if (!inMemoryItems) {
-      load();
-    }
+      });
 
     return () => {
       isMounted = false;
       listeners.delete(listener);
     };
   }, []);
+
+  // Deleted items are left out of everything except Recently Deleted
+  const items = useMemo(() => allItems.filter((item) => !isDeleted(item)), [allItems]);
+  const trashedItems = useMemo(() => allItems.filter(isDeleted), [allItems]);
 
   const checkDuplicate = useCallback(
     (candidate: {
@@ -142,7 +201,7 @@ export function useItems() {
       fileName?: string | null;
       fileSize?: number | null;
     }): DuplicateCheckResult => {
-      const currentList = inMemoryItems || items;
+      const currentList = inMemoryItems?.filter((item) => !isDeleted(item)) ?? items;
       return checkDuplicateItem(candidate, currentList);
     },
     [items]
@@ -171,10 +230,20 @@ export function useItems() {
       item?: RelicItem;
       error?: string;
     }> => {
-      const currentList = inMemoryItems || items;
+      let saved: RelicItem[];
+      try {
+        saved = await loadItems();
+      } catch (err) {
+        console.error('Failed to load items from storage:', err);
+        return { success: false, error: 'Your saved items could not be loaded. Try again.' };
+      }
 
       if (!options.allowDuplicate) {
-        const duplicateResult = checkDuplicateItem(data, currentList);
+        // Something in Recently Deleted doesn't count as a duplicate
+        const duplicateResult = checkDuplicateItem(
+          data,
+          saved.filter((item) => !isDeleted(item))
+        );
         if (duplicateResult.isDuplicate) {
           return {
             success: false,
@@ -220,81 +289,34 @@ export function useItems() {
         savedAt: 'Just now',
       };
 
-      const updated = [newItem, ...currentList];
-      inMemoryItems = updated;
-      notifyListeners(updated);
-
-      try {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to persist items:', err);
-      }
+      await mutate((all) => [newItem, ...all]);
 
       return {
         success: true,
         item: newItem,
       };
     },
-    [items]
+    []
   );
 
+  /** Moves an item to Recently Deleted. Its relationships are kept for restoring. */
   const deleteItem = useCallback(
-    async (id: string) => {
-      const currentList = inMemoryItems || items;
-      const updated = currentList.filter((item) => item.id !== id);
-      inMemoryItems = updated;
-      notifyListeners(updated);
-      try {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to delete item:', err);
-      }
-      await removeLinksForItem(id);
-      await removeGraphPosition(id);
-    },
-    [items]
+    (id: string) => patchItem(id, { deletedAt: new Date().toISOString() }),
+    []
   );
 
   const updateItem = useCallback(
-    async (
+    (
       id: string,
       changes: Partial<Pick<RelicItem, 'title' | 'url' | 'note' | 'tags' | 'source'>>
-    ) => {
-      const currentList = inMemoryItems || items;
-      const updated = currentList.map((item) => (item.id === id ? { ...item, ...changes } : item));
-      inMemoryItems = updated;
-      notifyListeners(updated);
-      try {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to update item:', err);
-      }
-    },
-    [items]
-  );
-
-  // Items in a deleted folder go back to being un-filed (still visible on Home)
-  const clearCollections = useCallback(
-    async (collectionIds: string[]) => {
-      const currentList = inMemoryItems || items;
-      const updated = currentList.map((item) =>
-        item.collectionId && collectionIds.includes(item.collectionId) ? { ...item, collectionId: null } : item
-      );
-      inMemoryItems = updated;
-      notifyListeners(updated);
-      try {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to clear collection:', err);
-      }
-    },
-    [items]
+    ) => patchItem(id, changes),
+    []
   );
 
   return {
     items,
+    trashedItems,
     loading,
-    clearCollections,
     addItem,
     updateItem,
     deleteItem,

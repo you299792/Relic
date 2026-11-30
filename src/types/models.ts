@@ -18,6 +18,8 @@ export interface RelicItem {
   collectionId?: string | null;
   createdAt: string;
   savedAt: string;
+  /** Set while the item is in Recently Deleted. */
+  deletedAt?: string | null;
 }
 
 /** A two-way "related items" connection. Stored once; check both ids. */
@@ -41,4 +43,8 @@ export interface Collection {
   /** null/undefined = top-level folder */
   parentId?: string | null;
   createdAt: string;
+  /** Set while the folder is in Recently Deleted. */
+  deletedAt?: string | null;
+  /** Id of the folder whose deletion removed this one; they are restored together. */
+  deletedWith?: string | null;
 }

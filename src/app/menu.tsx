@@ -8,6 +8,7 @@ import {
   Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
 import {
   Moon,
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react-native';
 
 export default function MenuScreen() {
+  const router = useRouter();
   const onTabBarScroll = useTabBarScroll();
   const [isSyncEnabled, setIsSyncEnabled] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -208,7 +210,7 @@ export default function MenuScreen() {
             title="Recently Deleted" 
             subtitle="Items are kept for 30 days"
             color="#EF4444" // Red
-            // Removed the router.push here
+            onPress={() => router.push('/trash')}
           />
         </View>
 
