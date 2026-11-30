@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Linking,
-  ScrollView,
   FlatList,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -40,6 +39,7 @@ import {
   nextBatch,
   pickBatch,
 } from '../../services/discover';
+import { CategoryPickerButton } from './category-picker-button';
 
 const SAMPLE_IDS = new Set(INITIAL_ITEMS.map((i) => i.id));
 const SHOW_TOP_AFTER_PX = 900;
@@ -436,27 +436,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       </View>
       <Text className="text-slate-500 text-xs mb-4">{subheading}</Text>
 
-      {!trimmedQuery && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-4 -mx-5"
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-        >
-          {DISCOVER_CATEGORIES.map((c) => {
-            const isActive = category === c.key;
-            return (
-              <TouchableOpacity
-                key={c.key}
-                onPress={() => setCategory(c.key)}
-                className={`px-3.5 py-2 rounded-full ${isActive ? 'bg-indigo-600' : 'bg-indigo-50'}`}
-              >
-                <Text className={`text-xs font-semibold ${isActive ? 'text-white' : 'text-indigo-600'}`}>{c.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+      {!trimmedQuery && <CategoryPickerButton selected={category} onSelect={setCategory} />}
     </View>
   );
 
