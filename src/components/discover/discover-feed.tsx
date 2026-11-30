@@ -49,8 +49,8 @@ const SHOW_TOP_AFTER_PX = 900;
 const BACK_TO_TOP_BOTTOM = 124;
 /** How far it drops when the tab bar slides away, leaving a small bottom margin. */
 const BACK_TO_TOP_DROP = 100;
-/** Shortest time the skeleton shows on a refresh, so an instant one is still visible. */
-const MIN_REFRESH_SKELETON_MS = 600;
+/** Shortest time the skeleton shows on first open and on refresh, even if articles are instant. */
+const MIN_SKELETON_MS = 1000;
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -219,8 +219,8 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const [done, setDone] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
-  /** True while a refresh is in progress. */
-  const [refreshing, setRefreshing] = useState(false);
+  /** True while the first load or a refresh is in progress. */
+  const [refreshing, setRefreshing] = useState(true);
 
   const forceRef = useRef(false);
   const seenRef = useRef<Set<string>>(new Set());
@@ -299,10 +299,15 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const showSkeleton = loading || refreshing;
   const visible = showSkeleton ? [] : shown;
 
-  // A refresh ends once loading is done and the skeleton has shown for long enough
+  // Times the first load from when the feed appears (declared before the effect that reads it)
+  useEffect(() => {
+    refreshStartRef.current = Date.now();
+  }, []);
+
+  // It ends once loading is done and the skeleton has shown for long enough
   useEffect(() => {
     if (!refreshing || loading) return;
-    const remaining = MIN_REFRESH_SKELETON_MS - (Date.now() - refreshStartRef.current);
+    const remaining = MIN_SKELETON_MS - (Date.now() - refreshStartRef.current);
     const timer = setTimeout(() => setRefreshing(false), Math.max(0, remaining));
     return () => clearTimeout(timer);
   }, [refreshing, loading]);
