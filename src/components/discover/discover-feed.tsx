@@ -20,7 +20,7 @@ import {
   Image as ImageIcon,
   ArrowUp,
 } from 'lucide-react-native';
-import { useItems, INITIAL_ITEMS } from '../../hooks/useItems';
+import { useItems, restoreItem, INITIAL_ITEMS } from '../../hooks/useItems';
 import { normalizeUrl } from '../../services/duplicate';
 import { fetchPreviewImage } from '../../services/scraper';
 import { timeAgo } from '../../utils/date';
@@ -111,10 +111,11 @@ interface ArticleCardProps {
   article: DiscoverArticle;
   saved: boolean;
   saving: boolean;
-  onSave: (article: DiscoverArticle, image: string | null) => void;
+  /** Saves the article, or removes it if it's already saved. */
+  onToggleSave: (article: DiscoverArticle, image: string | null) => void;
 }
 
-const ArticleCard = memo(function ArticleCard({ article, saved, saving, onSave }: ArticleCardProps) {
+const ArticleCard = memo(function ArticleCard({ article, saved, saving, onToggleSave }: ArticleCardProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [previewDone, setPreviewDone] = useState(false);
   // Google News links are redirect pages with no preview image to find
@@ -167,12 +168,14 @@ const ArticleCard = memo(function ArticleCard({ article, saved, saving, onSave }
           {age ? <Text className="text-slate-400 text-xs ml-1.5">{`· ${age}`}</Text> : null}
           <View className="flex-1" />
           <TouchableOpacity
-            onPress={() => onSave(article, image)}
-            disabled={saved || saving}
+            onPress={() => onToggleSave(article, image)}
+            disabled={saving}
             hitSlop={8}
             activeOpacity={0.7}
             className="w-9 h-9 rounded-full items-center justify-center"
-            accessibilityLabel={saved ? 'Saved' : 'Save to Relic'}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? 'Remove from saved' : 'Save to Relic'}
+            accessibilityState={{ selected: saved }}
           >
             {saving ? (
               <ActivityIndicator size="small" color="#6366F1" />
@@ -205,7 +208,7 @@ interface FeedResult {
 }
 
 export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
-  const { items, addItem } = useItems();
+  const { items, trashedItems, addItem, deleteItem } = useItems();
   const [interests, setInterests] = useState(() => buildInterests(items, SAMPLE_IDS));
   const [reloadToken, setReloadToken] = useState(0);
   const [result, setResult] = useState<FeedResult | null>(null);
@@ -391,8 +394,28 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
     loadNewArticles();
   };
 
-  const handleSave = useCallback(
+  const handleToggleSave = useCallback(
     async (article: DiscoverArticle, image: string | null) => {
+      const url = normalizeUrl(article.url);
+      const hasSameUrl = (item: { url?: string }) => !!item.url && normalizeUrl(item.url) === url;
+
+      // Already saved: move every copy to Recently Deleted
+      const savedCopies = items.filter(hasSameUrl);
+      if (savedCopies.length > 0) {
+        await Promise.all(savedCopies.map((item) => deleteItem(item.id)));
+        return;
+      }
+
+      // Removed earlier: bring that item back, with its edits and relationships.
+      // One deleted along with a folder is left to be restored with the folder.
+      const [removed] = trashedItems
+        .filter((item) => !item.deletedWith && hasSameUrl(item))
+        .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''));
+      if (removed) {
+        await restoreItem(removed.id);
+        return;
+      }
+
       setSavingIds((prev) => new Set(prev).add(article.id));
       try {
         await addItem(
@@ -415,7 +438,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         });
       }
     },
-    [addItem]
+    [items, trashedItems, addItem, deleteItem]
   );
 
   const renderItem = useCallback(
@@ -424,10 +447,10 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         article={item}
         saved={savedUrls.has(normalizeUrl(item.url))}
         saving={savingIds.has(item.id)}
-        onSave={handleSave}
+        onToggleSave={handleToggleSave}
       />
     ),
-    [savedUrls, savingIds, handleSave]
+    [savedUrls, savingIds, handleToggleSave]
   );
 
   const categoryLabel = DISCOVER_CATEGORIES.find((c) => c.key === category)?.label ?? 'Discover';
