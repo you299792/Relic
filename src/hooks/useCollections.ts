@@ -64,6 +64,12 @@ function mutate(change: (all: Collection[]) => Collection[]) {
     .catch((err) => console.error('Failed to update collections:', err));
 }
 
+/** Moves a folder, and all folders nested in it, to Recently Deleted. */
+export function trashCollection(id: string, deletedAt: string) {
+  return mutate((all) => trashFolderTree(all, id, deletedAt));
+}
+
+/** Restores folders only. Use `services/trash`, which also restores their items. */
 export function restoreCollection(rootId: string) {
   return mutate((all) => restoreFolderGroup(all, rootId));
 }
@@ -113,12 +119,6 @@ export function useCollections() {
     []
   );
 
-  /** Moves a folder, and all folders nested in it, to Recently Deleted. */
-  const deleteCollection = useCallback((id: string) => {
-    const deletedAt = new Date().toISOString();
-    return mutate((current) => trashFolderTree(current, id, deletedAt));
-  }, []);
-
   return {
     /** Folders that aren't deleted. */
     collections,
@@ -128,6 +128,5 @@ export function useCollections() {
     trashedFolders,
     loading,
     addCollection,
-    deleteCollection,
   };
 }

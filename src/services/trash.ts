@@ -1,9 +1,46 @@
-/** Permanent deletion. Everything that goes with an item or folder is removed here. */
-import { loadItems, purgeItems, removeFromCollections } from '../hooks/useItems';
-import { loadCollections, purgeCollections } from '../hooks/useCollections';
+/** Deleting and restoring that involves more than one kind of saved data. */
+import {
+  loadItems,
+  purgeItems,
+  removeFromCollections,
+  restoreItemsDeletedWith,
+  trashItemsWithFolder,
+} from '../hooks/useItems';
+import {
+  loadCollections,
+  purgeCollections,
+  restoreCollection,
+  trashCollection,
+} from '../hooks/useCollections';
 import { removeLinksForItem } from '../hooks/useItemLinks';
 import { removeGraphPosition } from '../hooks/useGraphPositions';
-import { folderGroupIds, isDeleted, isExpired, trashedFolderRoots } from '../utils/trash';
+import {
+  folderGroupIds,
+  folderTreeIds,
+  isDeleted,
+  isExpired,
+  trashedFolderRoots,
+} from '../utils/trash';
+
+/**
+ * Moves a folder and its subfolders to Recently Deleted. With `withItems`, the
+ * items in them go too; otherwise they stay and remember their folder.
+ */
+export async function trashFolder(rootId: string, withItems: boolean) {
+  const folderIds = new Set(folderTreeIds(await loadCollections(), rootId));
+  if (folderIds.size === 0) return;
+  // The same time for both, so they expire together
+  const deletedAt = new Date().toISOString();
+  // Folders first: if interrupted, no item is deleted without its folder
+  await trashCollection(rootId, deletedAt);
+  if (withItems) await trashItemsWithFolder(folderIds, rootId, deletedAt);
+}
+
+/** Restores a deleted folder, its subfolders, and any items deleted along with it. */
+export async function restoreFolder(rootId: string) {
+  await restoreCollection(rootId);
+  await restoreItemsDeletedWith(rootId);
+}
 
 /** Removes deleted items for good, with their relationships and graph positions. */
 export async function deleteItemsForever(ids: string[]) {
@@ -19,12 +56,14 @@ export async function deleteItemsForever(ids: string[]) {
 }
 
 /**
- * Removes a deleted folder for good, with the subfolders deleted along with it.
- * Their items are kept, but no longer belong to a folder.
+ * Removes a deleted folder for good, with the subfolders and items deleted along
+ * with it. Items that weren't deleted are kept, but no longer belong to a folder.
  */
 export async function deleteFolderForever(rootId: string) {
   const ids = new Set(folderGroupIds(await loadCollections(), rootId));
   if (ids.size === 0) return;
+  const deletedWithIt = (await loadItems()).filter((i) => i.deletedWith === rootId);
+  await deleteItemsForever(deletedWithIt.map((i) => i.id));
   await purgeCollections(ids);
   await removeFromCollections(ids);
 }
