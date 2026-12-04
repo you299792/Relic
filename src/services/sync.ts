@@ -4,6 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, type AppStateStatus } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import { supabase } from '../utils/supabase';
 import { loadItems, replaceItems, subscribeItems } from '../hooks/useItems';
 import { loadCollections, replaceCollections, subscribeCollections } from '../hooks/useCollections';
@@ -473,9 +474,17 @@ function startSync(uid: string): Promise<void> {
       void enqueue(() => tracked(() => fullSync(uid)));
     }
   });
+  // Sync as soon as the connection comes back, so edits made offline reach the account
+  let wasOnline = true;
+  const unsubscribeNet = NetInfo.addEventListener((net) => {
+    const online = !!net.isConnected && net.isInternetReachable !== false;
+    if (online && !wasOnline) void enqueue(() => tracked(() => fullSync(uid)));
+    wasOnline = online;
+  });
   stopWatching = () => {
     unsubscribers.forEach((u) => u());
     appState.remove();
+    unsubscribeNet();
   };
 
   return enqueue(() => tracked(() => fullSync(uid)));
@@ -489,11 +498,21 @@ function stopSync() {
   activeUser = null;
 }
 
-/** Called when the app learns who is signed in. Resumes sync if it was turned on for them. */
+/**
+ * Called when the app learns who is signed in. Sync is on by default: it stays off
+ * only if the person turned it off, or if this device holds another account's data
+ * that they haven't agreed to add (the Menu switch asks first).
+ */
 export async function initSync(uid: string) {
   let enabled = false;
   try {
-    enabled = (await AsyncStorage.getItem(flagKey(uid))) === '1';
+    const saved = await AsyncStorage.getItem(flagKey(uid));
+    if (saved === '1') enabled = true;
+    else if (saved === null && !(await needsAccountSwitchConfirmation(uid))) {
+      enabled = true;
+      await AsyncStorage.setItem(flagKey(uid), '1');
+      void supabase.from('profiles').update({ cloud_sync_enabled: true }).eq('id', uid);
+    }
   } catch (err) {
     console.error('Failed to read the sync setting:', err);
   }
@@ -524,7 +543,7 @@ export async function enableSync(uid: string) {
 
 /** Turns sync off. Data on this device is kept, and the cloud copy is left as it is. */
 export async function disableSync(uid: string) {
-  await AsyncStorage.removeItem(flagKey(uid));
+  await AsyncStorage.setItem(flagKey(uid), '0');
   stopSync();
   setStatus({ enabled: false, syncing: false, error: null });
   void supabase.from('profiles').update({ cloud_sync_enabled: false }).eq('id', uid);
@@ -557,9 +576,11 @@ export async function backupAndClear(uid: string, upload = true) {
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = null;
 
-  if (upload && (await hasUnsyncedChanges(uid))) {
-    // Strict: a file that can't be uploaded stops the log out instead of being lost
-    await enqueue(() => pushLocal(uid, true));
+  if (upload) {
+    if (await hasUnsyncedChanges(uid)) {
+      // Strict: a file that can't be uploaded stops the log out instead of being lost
+      await enqueue(() => pushLocal(uid, true));
+    }
     // Turned on so that signing back in downloads everything again
     await AsyncStorage.setItem(flagKey(uid), '1');
   }
