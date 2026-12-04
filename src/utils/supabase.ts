@@ -18,5 +18,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // Sign-in links carry a one-time code that only this device can exchange for a session
+    flowType: 'pkce',
   },
 });

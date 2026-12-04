@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { sessionFromUrl } from '../../utils/auth-link';
 import { AuthShell, ContinueWithoutAccount, Notice, PrimaryButton } from '../../components/auth/auth-shell';
 import { AuthField } from '../../components/auth/auth-field';
 import { SocialButtons } from '../../components/auth/social-buttons';
@@ -15,6 +16,21 @@ export default function LoginScreen() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { signIn } = useAuth();
+  // Google and Facebook send the browser back to this screen with a one-time code
+  const { code, error_description: linkError } = useLocalSearchParams<{
+    code?: string;
+    error_description?: string;
+  }>();
+
+  useEffect(() => {
+    if (!code) return;
+    sessionFromUrl(`relic://login?code=${encodeURIComponent(code)}`).then((message) => {
+      if (message) setError(message);
+      else router.replace('/menu');
+    });
+  }, [code, router]);
+
+  const shownError = error ?? linkError ?? null;
 
   const submit = async () => {
     setInfo(null);
@@ -44,7 +60,7 @@ export default function LoginScreen() {
         </>
       }
     >
-      {error && <Notice tone="error">{error}</Notice>}
+      {shownError && <Notice tone="error">{shownError}</Notice>}
       {info && <Notice tone="info">{info}</Notice>}
 
       <AuthField
@@ -79,9 +95,9 @@ export default function LoginScreen() {
 
       <SocialButtons
         verb="Sign in"
-        onPress={(provider) => {
-          setError(null);
-          setInfo(`Sign in with ${provider} will be available once cloud sync is connected.`);
+        onError={(message) => {
+          setInfo(null);
+          setError(message);
         }}
       />
     </AuthShell>

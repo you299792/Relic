@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { AppState } from 'react-native';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../utils/supabase';
+import { authRedirectUrl } from '../utils/auth-link';
 
 interface AuthResult {
   error: string | null;
@@ -21,6 +22,8 @@ interface AuthContextValue {
   signUp: (name: string, email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<AuthResult>;
   resetPassword: (email: string) => Promise<AuthResult>;
+  /** Sets a new password for the signed-in account (used after following a reset link). */
+  updatePassword: (password: string) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -83,13 +86,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetPassword = useCallback<AuthContextValue['resetPassword']>(async (email) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: authRedirectUrl('reset-password'),
+    });
+    return { error: error?.message ?? null };
+  }, []);
+
+  const updatePassword = useCallback<AuthContextValue['updatePassword']>(async (password) => {
+    const { error } = await supabase.auth.updateUser({ password });
     return { error: error?.message ?? null };
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ session, user: session?.user ?? null, loading, signIn, signUp, signOut, resetPassword }),
-    [session, loading, signIn, signUp, signOut, resetPassword]
+    () => ({
+      session,
+      user: session?.user ?? null,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      resetPassword,
+      updatePassword,
+    }),
+    [session, loading, signIn, signUp, signOut, resetPassword, updatePassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

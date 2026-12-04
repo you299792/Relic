@@ -72,7 +72,7 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = ['/item', '/graph', '/trash', '/login', '/register', '/forgot-password'].some((path) =>
+  const isTabBarHidden = ['/item', '/graph', '/trash', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
     pathname.startsWith(path)
   );
 

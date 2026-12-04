@@ -100,9 +100,9 @@ export default function RegisterScreen() {
 
       <SocialButtons
         verb="Sign up"
-        onPress={(provider) => {
-          setError(null);
-          setInfo(`Sign up with ${provider} will be available once cloud sync is connected.`);
+        onError={(message) => {
+          setInfo(null);
+          setError(message);
         }}
       />
     </AuthShell>

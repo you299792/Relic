@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { signInWithBrowser } from '../../utils/auth-link';
 
 import Svg, { Path } from 'react-native-svg';
 
@@ -39,17 +41,34 @@ function FacebookMark() {
   );
 }
 
-const PROVIDERS: { name: SocialProvider; Mark: () => React.JSX.Element }[] = [
+const PROVIDERS: { name: SocialProvider; Mark: () => React.JSX.Element; comingSoon?: boolean }[] = [
   { name: 'Google', Mark: GoogleLogo },
-  { name: 'Facebook', Mark: FacebookMark },
+  { name: 'Facebook', Mark: FacebookMark, comingSoon: true },
 ];
 
 interface SocialButtonsProps {
   verb: 'Sign in' | 'Sign up';
-  onPress: (provider: SocialProvider) => void;
+  onError: (message: string) => void;
 }
 
-export function SocialButtons({ verb, onPress }: SocialButtonsProps) {
+export function SocialButtons({ verb, onError }: SocialButtonsProps) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  const onPress = async (provider: SocialProvider) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await signInWithBrowser(provider === 'Google' ? 'google' : 'facebook');
+      if (result.error) onError(result.error);
+      else if (!result.cancelled) router.replace('/menu');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : `Could not sign in with ${provider}.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <View className="mt-6">
       <View className="flex-row items-center mb-4">
@@ -59,14 +78,18 @@ export function SocialButtons({ verb, onPress }: SocialButtonsProps) {
       </View>
 
       <View className="gap-3">
-        {PROVIDERS.map(({ name, Mark }) => (
+        {PROVIDERS.map(({ name, Mark, comingSoon }) => (
           <TouchableOpacity
             key={name}
-            onPress={() => onPress(name)}
+            onPress={() => void onPress(name)}
+            disabled={busy || comingSoon}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel={`${verb} with ${name}`}
-            className="flex-row items-center justify-center bg-white border border-slate-200 py-3.5 rounded-2xl"
+            accessibilityLabel={comingSoon ? `${verb} with ${name}, coming soon` : `${verb} with ${name}`}
+            accessibilityState={{ disabled: busy || !!comingSoon }}
+            className={`flex-row items-center justify-center bg-white border border-slate-200 py-3.5 rounded-2xl ${
+              busy || comingSoon ? 'opacity-60' : ''
+            }`}
           >
             <View className="w-7 items-center justify-center">
               <Mark />
@@ -74,6 +97,11 @@ export function SocialButtons({ verb, onPress }: SocialButtonsProps) {
             <Text className="text-slate-700 text-[15px] font-semibold ml-2">
               {verb} with {name}
             </Text>
+            {comingSoon && (
+              <View className="bg-slate-100 rounded-full px-2 py-0.5 ml-2">
+                <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-wide">Soon</Text>
+              </View>
+            )}
           </TouchableOpacity>
         ))}
       </View>
