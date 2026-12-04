@@ -189,7 +189,14 @@ export default function MenuScreen() {
               </View>
             </View>
             <TouchableOpacity
-              onPress={handleSignOut}
+              onPress={() =>
+                confirmDestructive(
+                  'Log out?',
+                  'Are you sure you want to log out? Your items are removed from this device and come back when you sign in again.',
+                  'Log out',
+                  () => void handleSignOut()
+                )
+              }
               activeOpacity={0.85}
               accessibilityRole="button"
               className="flex-row items-center justify-center gap-2 bg-red-50 py-3.5 rounded-2xl"
