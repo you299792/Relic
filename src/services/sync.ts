@@ -41,6 +41,8 @@ import {
   rowToLink,
   serializeState,
 } from './sync-rows';
+import { downloadFiles, hasPendingFiles, removeStoredFiles, uploadFiles } from './fileSync';
+import { clearDownloadedFiles, deleteLocalFiles } from './fileSystem';
 
 export interface SyncStatus {
   enabled: boolean;
@@ -52,6 +54,8 @@ export interface SyncStatus {
 const flagKey = (uid: string) => `@relic_sync_enabled_v1:${uid}`;
 const baseKey = (uid: string) => `@relic_sync_base_v1:${uid}`;
 
+/** Postgres error code for "duplicate key value violates unique constraint". */
+const DUPLICATE_KEY = '23505';
 const PAGE = 1000;
 const WRITE_CHUNK = 200;
 const PUSH_DELAY_MS = 1500;
@@ -157,7 +161,7 @@ async function fetchRemote(): Promise<SyncState> {
     fetchAll('collections', 'id,name,color,parent_id,created_at,deleted_at,deleted_with', ['id']),
     fetchAll(
       'items',
-      'id,category,type,title,source,url,note,image_url,file_name,file_size,mime_type,collection_id,created_at,deleted_at,deleted_with',
+      'id,category,type,title,source,url,note,image_url,file_path,thumbnail_path,file_name,file_size,mime_type,collection_id,created_at,deleted_at,deleted_with',
       ['id']
     ),
     fetchAll('tags', 'id,name', ['id']),
@@ -227,17 +231,31 @@ async function pushTags(uid: string, items: ItemRow[]) {
   for (const part of chunks(items.map((i) => i.id))) {
     check((await supabase.from('item_tags').delete().in('item_id', part)).error);
   }
-  const pairs = items.flatMap((i) =>
-    i.tags.flatMap((name) => {
+  // One row per item and tag. Writing with "ignore duplicates" means a row that already
+  // exists, from an overlapping sync or an earlier attempt, is not an error
+  const pairs = new Map<string, { user_id: string; item_id: string; tag_id: string }>();
+  for (const item of items) {
+    for (const name of item.tags) {
       const tagId = idByName.get(name);
-      return tagId ? [{ user_id: uid, item_id: i.id, tag_id: tagId }] : [];
-    })
-  );
-  for (const part of chunks(pairs)) check((await supabase.from('item_tags').insert(part)).error);
+      if (tagId) pairs.set(`${item.id}|${tagId}`, { user_id: uid, item_id: item.id, tag_id: tagId });
+    }
+  }
+  for (const part of chunks([...pairs.values()])) {
+    const { error } = await supabase.from('item_tags').insert(part);
+    if (!error) continue;
+    if (error.code !== DUPLICATE_KEY) throw new Error(error.message);
+
+    // Some of these links already exist. Add the rest one at a time and skip the ones that do
+    console.warn('Some item tag links already existed:', error.message);
+    for (const row of part) {
+      const single = await supabase.from('item_tags').insert(row);
+      if (single.error && single.error.code !== DUPLICATE_KEY) throw new Error(single.error.message);
+    }
+  }
 }
 
 /** Sends the differences to the cloud: inserts and edits first, deletions last. */
-async function pushDiff(uid: string, diff: StateDiff) {
+async function pushDiff(uid: string, diff: StateDiff, deletedFilePaths: string[] = []) {
   for (const part of chunks(parentsFirst(diff.collections.upserts))) {
     check(
       (await supabase.from('collections').upsert(part.map((r) => ({ ...r, user_id: uid })), { onConflict: 'id' }))
@@ -267,9 +285,37 @@ async function pushDiff(uid: string, diff: StateDiff) {
     check((await supabase.from('graph_positions').delete().in('item_id', part)).error);
   }
   for (const part of chunks(diff.items.deletes)) check((await supabase.from('items').delete().in('id', part)).error);
+  await removeStoredFiles(deletedFilePaths);
   for (const part of chunks(diff.collections.deletes)) {
     check((await supabase.from('collections').delete().in('id', part)).error);
   }
+}
+
+/* ---------------------------------------------------------------- stored files */
+
+const storagePaths = (row?: { file_path?: string | null; thumbnail_path?: string | null }): string[] =>
+  row ? [row.file_path, row.thumbnail_path].filter((p): p is string => !!p) : [];
+
+const storagePathsFromBase = (serialized?: string): string[] => {
+  if (!serialized) return [];
+  try {
+    return storagePaths(JSON.parse(serialized));
+  } catch {
+    return [];
+  }
+};
+
+/** Downloads the files that items have in the cloud but not on this device. */
+async function fetchMissingFiles(final: SyncState) {
+  const updates = await downloadFiles(final, await loadItems());
+  if (updates.size === 0) return;
+  await replaceItems((current) =>
+    current.map((item) => {
+      const update = updates.get(item.id);
+      if (!update) return item;
+      return update.image ? { ...item, ...update, imgHeight: 'h-56' } : { ...item, ...update };
+    })
+  );
 }
 
 /* ------------------------------------------------------------- local writes */
@@ -322,7 +368,7 @@ async function writeLocal(read: LocalData, final: SyncState) {
 /* ------------------------------------------------------------------ syncing */
 
 /** Merges this device with the cloud, then sends whatever the cloud is missing. */
-async function fullSync(uid: string) {
+async function fullSync(uid: string, strict = false) {
   suppress = true;
   try {
     let local = await readLocal();
@@ -348,10 +394,17 @@ async function fullSync(uid: string) {
 
     const final = reconcileState(working, remote, base, prefer);
 
+    // Files go up before the rows that point at them
+    await uploadFiles(uid, final, local.items, strict);
+
     const diff = diffState(final, serializeState(remote));
-    if (!isEmptyDiff(diff)) await pushDiff(uid, diff);
+    if (!isEmptyDiff(diff)) {
+      const removed = diff.items.deletes.flatMap((id) => storagePaths(remote.items.get(id)));
+      await pushDiff(uid, diff, removed);
+    }
     await saveBase(uid, serializeState(final));
     await writeLocal(local, final);
+    await fetchMissingFiles(final);
     lastFullSync = Date.now();
   } finally {
     suppress = false;
@@ -359,14 +412,38 @@ async function fullSync(uid: string) {
 }
 
 /** Sends what changed on this device since the last sync. */
-async function pushLocal(uid: string) {
+async function pushLocal(uid: string, strict = false) {
   const base = await loadBase(uid);
-  if (!base) return fullSync(uid);
-  const state = buildState(await readLocal());
+  if (!base) return fullSync(uid, strict);
+  const local = await readLocal();
+  const state = buildState(local);
+  const uploaded = await uploadFiles(uid, state, local.items, strict);
   const diff = diffState(state, base);
   if (isEmptyDiff(diff)) return;
-  await pushDiff(uid, diff);
+  const removed = diff.items.deletes.flatMap((id) => storagePathsFromBase(base.items[id]));
+  await pushDiff(uid, diff, removed);
   await saveBase(uid, serializeState(state));
+
+  // Remember where the files went, so they aren't uploaded again
+  if (uploaded.size > 0) {
+    suppress = true;
+    try {
+      await replaceItems((current) =>
+        current.map((item) => {
+          const paths = uploaded.get(item.id);
+          return paths
+            ? {
+                ...item,
+                filePath: paths.filePath ?? item.filePath,
+                thumbnailPath: paths.thumbnailPath ?? item.thumbnailPath,
+              }
+            : item;
+        })
+      );
+    } finally {
+      suppress = false;
+    }
+  }
 }
 
 function schedulePush() {
@@ -462,7 +539,9 @@ export function syncNow() {
 
 /** True when the device holds items, folders or changes that this account's cloud copy doesn't have yet. */
 export async function hasUnsyncedChanges(uid: string): Promise<boolean> {
-  const state = buildState(await readLocal());
+  const local = await readLocal();
+  if (await hasPendingFiles(local.items)) return true;
+  const state = buildState(local);
   const base = await loadBase(uid);
   if (!base) return state.items.size > 0 || state.collections.size > 0;
   return !isEmptyDiff(diffState(state, base));
@@ -479,12 +558,14 @@ export async function backupAndClear(uid: string, upload = true) {
   pushTimer = null;
 
   if (upload && (await hasUnsyncedChanges(uid))) {
-    await enqueue(() => pushLocal(uid));
+    // Strict: a file that can't be uploaded stops the log out instead of being lost
+    await enqueue(() => pushLocal(uid, true));
     // Turned on so that signing back in downloads everything again
     await AsyncStorage.setItem(flagKey(uid), '1');
   }
 
   stopSync();
+  const itemsBefore = await loadItems();
   suppress = true;
   try {
     // First: if the app is closed partway through, a later sign-in then merges instead
@@ -494,6 +575,8 @@ export async function backupAndClear(uid: string, upload = true) {
     await replaceCollections(() => []);
     await replaceLinks(() => []);
     await replaceGraphPositions(() => ({}));
+    await deleteLocalFiles(itemsBefore.flatMap((item) => [item.fileUri, item.image]));
+    await clearDownloadedFiles();
   } finally {
     suppress = false;
   }

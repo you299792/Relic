@@ -19,6 +19,8 @@ export interface ItemRow {
   url: string | null;
   note: string | null;
   image_url: string | null;
+  file_path: string | null;
+  thumbnail_path: string | null;
   file_name: string | null;
   file_size: number | null;
   mime_type: string | null;
@@ -118,6 +120,8 @@ export function makeItemRow(r: Record<string, unknown>, tags: unknown): ItemRow 
     url: str(r.url),
     note: str(r.note),
     image_url: str(r.image_url),
+    file_path: str(r.file_path),
+    thumbnail_path: str(r.thumbnail_path),
     file_name: str(r.file_name),
     file_size: num(r.file_size),
     mime_type: str(r.mime_type),
@@ -168,6 +172,8 @@ export const itemToRow = (item: RelicItem): ItemRow =>
       note: item.note,
       // Local file paths mean nothing on another device
       image_url: isHttp(item.image) ? item.image : null,
+      file_path: item.filePath,
+      thumbnail_path: item.thumbnailPath,
       file_name: item.fileName,
       file_size: item.fileSize,
       mime_type: item.mimeType,
@@ -209,6 +215,8 @@ export function rowToItem(row: ItemRow, existing?: RelicItem): RelicItem {
     image,
     imgHeight: image ? (existing?.imgHeight && existing.imgHeight !== 'h-0' ? existing.imgHeight : 'h-56') : 'h-0',
     fileUri: existing?.fileUri ?? null,
+    filePath: row.file_path,
+    thumbnailPath: row.thumbnail_path,
     fileName: row.file_name,
     fileSize: row.file_size,
     mimeType: row.mime_type,

@@ -104,8 +104,9 @@ create table public.items (
   url           text,
   note          text,
   image_url     text,
-  -- files: path inside the private "item-files" storage bucket ("<user_id>/<file>")
+  -- files: path inside the private "item-files" storage bucket ("<user_id>/<item_id>/<file>")
   file_path     text,
+  thumbnail_path text,
   file_name     text,
   file_size     bigint check (file_size is null or file_size >= 0),
   mime_type     text,
