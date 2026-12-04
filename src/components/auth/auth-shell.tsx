@@ -1,8 +1,8 @@
 import React, { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Cloud } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -50,9 +50,12 @@ export function AuthShell({ title, subtitle, children, onBack, footer }: AuthShe
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 }}
         >
-          <View className="bg-indigo-50 self-start p-3.5 rounded-2xl mb-5">
-            <Cloud size={26} color="#4F46E5" />
-          </View>
+          <Image
+            source={require('../../../assets/branding/relic-logo.png')}
+            style={{ width: 64, height: 64, marginBottom: 20 }}
+            resizeMode="contain"
+            accessibilityLabel="Relic"
+          />
           <Text className="text-slate-900 text-3xl font-extrabold tracking-tight">{title}</Text>
           <Text className="text-slate-500 text-sm mt-1.5 mb-7 font-medium leading-5">{subtitle}</Text>
 
