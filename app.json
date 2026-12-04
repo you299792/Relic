@@ -7,7 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "relic",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.relic.app"
+    },
     "android": {
+      "package": "com.relic.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
