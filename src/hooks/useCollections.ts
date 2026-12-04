@@ -8,6 +8,7 @@ import {
   trashedFolderRoots,
   trashFolderTree,
 } from '../utils/trash';
+import { uuid } from '../utils/uuid';
 
 const STORAGE_KEY = '@relic_collections_v1';
 
@@ -64,6 +65,19 @@ function mutate(change: (all: Collection[]) => Collection[]) {
     .catch((err) => console.error('Failed to update collections:', err));
 }
 
+/** Calls `listener` whenever the saved folders change. Returns a function that stops it. */
+export function subscribeCollections(listener: (c: Collection[]) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Rewrites the saved folders from their current state. Used by sync. */
+export function replaceCollections(change: (current: Collection[]) => Collection[]) {
+  return mutate(change);
+}
+
 /** Moves a folder, and all folders nested in it, to Recently Deleted. */
 export function trashCollection(id: string, deletedAt: string) {
   return mutate((all) => trashFolderTree(all, id, deletedAt));
@@ -107,7 +121,7 @@ export function useCollections() {
       const trimmed = name.trim();
       if (!trimmed) return null;
       const created: Collection = {
-        id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+        id: uuid(),
         name: trimmed,
         color,
         parentId,

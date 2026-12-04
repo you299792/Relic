@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ItemLink } from '../types/models';
+import { uuid } from '../utils/uuid';
 
 const STORAGE_KEY = '@relic_item_links_v1';
 
@@ -14,7 +15,7 @@ let pendingLoad: Promise<ItemLink[]> | null = null;
 const listeners = new Set<(links: ItemLink[]) => void>();
 
 /** Reads the saved links once. A failed read is not cached, so it can be retried. */
-function loadLinks(): Promise<ItemLink[]> {
+export function loadLinks(): Promise<ItemLink[]> {
   if (inMemory) return Promise.resolve(inMemory);
   pendingLoad ??= AsyncStorage.getItem(STORAGE_KEY)
     .then((stored) => {
@@ -45,6 +46,19 @@ async function mutate(change: (links: ItemLink[]) => ItemLink[]) {
   } catch (err) {
     console.error('Failed to update item links:', err);
   }
+}
+
+/** Calls `listener` whenever the saved links change. Returns a function that stops it. */
+export function subscribeLinks(listener: (links: ItemLink[]) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Rewrites the saved links from their current state. Used by sync. */
+export function replaceLinks(change: (current: ItemLink[]) => ItemLink[]) {
+  return mutate(change);
 }
 
 /** Removes every link that involves an item. Call this when the item is deleted. */
@@ -80,7 +94,7 @@ export function useItemLinks() {
       mutate((current) => {
         if (a === b || current.some((l) => connects(l, a, b))) return current;
         const created: ItemLink = {
-          id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+          id: uuid(),
           fromId: a,
           toId: b,
           createdAt: new Date().toISOString(),
