@@ -37,6 +37,8 @@ import { getTypeMeta } from '../../components/items/type-meta';
 import { useItemLinks } from '../../hooks/useItemLinks';
 import { itemRoute } from '../../utils/nav';
 import { formatSavedAt } from '../../utils/date';
+import { DocumentViewer } from '../../components/items/document-viewer';
+import { fileSyncSupported, openLocalFile, openOnAndroid } from '../../services/fileSystem';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -59,6 +61,7 @@ export default function ItemDetailScreen() {
   const { getRelatedIds, addLink, removeLink } = useItemLinks();
   const [isPickerVisible, setPickerVisible] = useState(false);
   const [isImageViewerVisible, setImageViewerVisible] = useState(false);
+  const [isViewerVisible, setViewerVisible] = useState(false);
   const item = items.find((i) => i.id === id);
   // Back always returns to the screen the user came from (falls back to the item's folder, then Home)
   // (its folder may be in Recently Deleted)
@@ -170,6 +173,37 @@ export default function ItemDetailScreen() {
     setIsEditing(false);
   };
 
+  const isMedia =
+    item.type === 'video' ||
+    item.type === 'image' ||
+    !!item.mimeType?.startsWith('video') ||
+    !!item.mimeType?.startsWith('image');
+
+  const closeViewer = () => setViewerVisible(false);
+  const showOpenError = (message: string) => Alert.alert('Could not open file', message);
+
+  const handleOpenFile = async () => {
+    // iOS previews inside the app; Android's web view can't render documents, so it hands off to an installed app
+    if (Platform.OS === 'ios') {
+      setViewerVisible(true);
+      return;
+    }
+    const name = item.fileName ?? item.title;
+    try {
+      if (Platform.OS === 'android') {
+        try {
+          await openOnAndroid(item.fileUri!, item.mimeType, name);
+          return;
+        } catch (err) {
+          console.warn('Direct open failed, using the share sheet:', err);
+        }
+      }
+      await openLocalFile(item.fileUri!, item.mimeType, name);
+    } catch (err) {
+      Alert.alert('Could not open file', err instanceof Error ? err.message : 'Try again.');
+    }
+  };
+
   const handleOpenUrl = () => {
     if (item.url) {
       Linking.openURL(item.url).catch((err) => console.error('Failed to open URL:', err));
@@ -252,6 +286,44 @@ export default function ItemDetailScreen() {
           >
             <TypeIcon color="#6366F1" size={32} />
           </View>
+        )}
+
+        {/* --- OPEN ATTACHED DOCUMENT (PDF, Word, etc.) --- */}
+        {item.fileUri && !isMedia && fileSyncSupported && (
+          <TouchableOpacity
+            onPress={handleOpenFile}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            className="flex-row items-center bg-white rounded-2xl p-4 mb-5"
+            style={softShadow}
+          >
+            <View className="bg-indigo-50 p-3 rounded-xl mr-3">
+              <FileText color="#4F46E5" size={22} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-slate-800 font-semibold text-[15px]" numberOfLines={1}>
+                {item.fileName ?? item.title}
+              </Text>
+              {item.fileSize ? (
+                <Text className="text-slate-500 text-xs mt-0.5">{item.fileSize}</Text>
+              ) : null}
+            </View>
+            <View className="flex-row items-center gap-1 bg-indigo-600 px-3 py-2 rounded-xl">
+              <ExternalLink color="#FFFFFF" size={14} />
+              <Text className="text-white font-bold text-xs">Open</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        {item.fileUri && !isMedia && fileSyncSupported && (
+          <DocumentViewer
+            visible={isViewerVisible}
+            uri={item.fileUri}
+            title={item.fileName ?? item.title}
+            mimeType={item.mimeType}
+            onClose={closeViewer}
+            onError={showOpenError}
+          />
         )}
 
         {/* --- SOURCE & DATE --- */}
