@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
+import { persistPickedFile } from '../../services/fileSystem';
 import {
   FileText,
   Upload,
@@ -54,9 +55,10 @@ export function FilePicker({ file, onFileSelected }: FilePickerProps) {
 
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const doc = res.assets[0];
+        const name = doc.name || 'Untitled File';
         onFileSelected({
-          uri: doc.uri,
-          name: doc.name || 'Untitled File',
+          uri: await persistPickedFile(doc.uri, name, { size: doc.size }),
+          name,
           size: doc.size ?? null,
           mimeType: doc.mimeType ?? null,
         });
@@ -81,13 +83,14 @@ export function FilePicker({ file, onFileSelected }: FilePickerProps) {
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images', 'videos'],
         quality: 0.9,
+        base64: true,
       });
 
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const asset = res.assets[0];
         const filename = asset.fileName || (asset.type === 'video' ? 'video.mp4' : 'image.jpg');
         onFileSelected({
-          uri: asset.uri,
+          uri: await persistPickedFile(asset.uri, filename, { size: asset.fileSize, base64: asset.base64 }),
           name: filename,
           size: asset.fileSize ?? null,
           mimeType: asset.mimeType ?? (asset.type === 'video' ? 'video/mp4' : 'image/jpeg'),

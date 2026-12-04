@@ -72,7 +72,7 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = ['/item', '/graph', '/trash', '/(auth)'].some((path) =>
+  const isTabBarHidden = ['/item', '/graph', '/trash', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
     pathname.startsWith(path)
   );
 
@@ -110,6 +110,7 @@ export default function AppTabs() {
           <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
           <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
           <TabTrigger name="trash" href="/trash" style={styles.hiddenTrigger} />
+          <TabTrigger name="(auth)" href="/login" style={styles.hiddenTrigger} />
         </View>
       </TabList>
     </Tabs>

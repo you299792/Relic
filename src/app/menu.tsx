@@ -5,8 +5,22 @@ import {
   ScrollView, 
   TouchableOpacity, 
   Switch,
-  Image
+  Alert
 } from 'react-native';
+import Constants from 'expo-constants';
+import { useAuth } from '../context/AuthContext';
+import { useSync } from '../hooks/useSync';
+import {
+  backupAndClear,
+  disableSync,
+  enableSync,
+  hasUnsyncedChanges,
+  needsAccountSwitchConfirmation,
+  syncNow,
+} from '../services/sync';
+import { confirmDestructive } from '../utils/confirm';
+import { LogoutModal } from '../components/auth/logout-modal';
+import { formatSavedAt } from '../utils/date';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
@@ -19,18 +33,83 @@ import {
   Tag,
   HelpCircle,
   Shield,
-  LogOut,
   ChevronRight,
-  Database,
   HardDrive,
   Cloud,
-  CloudOff
+  CloudOff,
+  LogOut,
+  RefreshCw,
+  UserRound
 } from 'lucide-react-native';
 
 export default function MenuScreen() {
   const router = useRouter();
   const onTabBarScroll = useTabBarScroll();
-  const [isSyncEnabled, setIsSyncEnabled] = useState(true);
+  const { user, signOut } = useAuth();
+  const sync = useSync();
+
+  const turnSyncOn = async (uid: string) => {
+    if (await needsAccountSwitchConfirmation(uid)) {
+      confirmDestructive(
+        'Add this device’s items to this account?',
+        'This device has items that were synced to a different account. Turning on sync will add them to this one. Cancel to keep them out of this account.',
+        'Add them',
+        () => void enableSync(uid)
+      );
+      return;
+    }
+    await enableSync(uid);
+  };
+
+  const syncSubtitle = !user
+    ? 'Off. Sign in to back up your archive'
+    : sync.error
+      ? `Sync problem: ${sync.error}`
+      : sync.syncing
+        ? 'Syncing…'
+        : sync.enabled
+          ? sync.lastSyncedAt
+            ? `Up to date · ${formatSavedAt(sync.lastSyncedAt)}`
+            : 'On'
+          : 'Off. Back up and merge your archive with your account';
+
+  const [logoutVisible, setLogoutVisible] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // Uploads what the account is missing (or discards it), clears this device, then logs out
+  const logOut = async (upload: boolean) => {
+    if (!user) return;
+    setLoggingOut(true);
+    try {
+      await backupAndClear(user.id, upload);
+    } catch (err) {
+      setLoggingOut(false);
+      setLogoutVisible(false);
+      Alert.alert(
+        'Could not log out',
+        `Your items couldn't be synced, so you're still signed in and nothing was removed. ${
+          err instanceof Error ? err.message : ''
+        }`
+      );
+      return;
+    }
+    const { error } = await signOut();
+    setLoggingOut(false);
+    setLogoutVisible(false);
+    if (error) Alert.alert('Could not log out', error);
+  };
+
+  const handleSignOut = async () => {
+    if (!user) return;
+    let unsynced = true;
+    try {
+      unsynced = await hasUnsyncedChanges(user.id);
+    } catch (err) {
+      console.error('Failed to check for unsynced items:', err);
+    }
+    if (unsynced) setLogoutVisible(true);
+    else void logOut(true);
+  };
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [notifications, setNotifications] = useState(true);
 
@@ -93,51 +172,112 @@ export default function MenuScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
       >
-        {/* --- USER PROFILE CARD --- */}
-        <TouchableOpacity 
-          className="bg-white p-5 rounded-[24px] flex-row items-center mb-6"
-          style={softShadow}
-          activeOpacity={0.8}
-        >
-          <View className="bg-indigo-100 p-1 rounded-full mr-4">
-            <Image 
-              source={{ uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAf7UZxkAKqgJRL0lP9Kl1lwapeWY-bvqoWrITW3TeYvk8q6Eh9EQUTa8&s=10' }} 
-              className="w-16 h-16 rounded-full"
-            />
+        {/* --- ACCOUNT CARD (an account is optional) --- */}
+        {user ? (
+          <View className="bg-white p-5 rounded-[24px] mb-6" style={softShadow}>
+            <View className="flex-row items-center mb-4">
+              <View className="bg-indigo-50 p-3.5 rounded-full mr-4">
+                <UserRound color="#4F46E5" size={26} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-slate-900 text-xl font-bold" numberOfLines={1}>
+                  {String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Account')}
+                </Text>
+                <Text className="text-slate-500 text-sm mt-0.5" numberOfLines={1}>
+                  {user.email}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              onPress={() =>
+                confirmDestructive(
+                  'Log out?',
+                  'Are you sure you want to log out? Your items are removed from this device and come back when you sign in again.',
+                  'Log out',
+                  () => void handleSignOut()
+                )
+              }
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              className="flex-row items-center justify-center gap-2 bg-red-50 py-3.5 rounded-2xl"
+            >
+              <LogOut color="#EF4444" size={18} />
+              <Text className="text-red-500 font-bold text-sm">Log out</Text>
+            </TouchableOpacity>
           </View>
-          <View className="flex-1">
-            <Text className="text-slate-900 text-xl font-bold">Local User</Text>
-            <Text className="text-slate-500 text-sm mt-0.5">Tap to manage profile</Text>
+        ) : (
+        <View className="bg-white p-5 rounded-[24px] mb-6" style={softShadow}>
+          <View className="flex-row items-center mb-4">
+            <View className="bg-indigo-50 p-3.5 rounded-full mr-4">
+              <UserRound color="#4F46E5" size={26} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-slate-900 text-xl font-bold">Local only</Text>
+              <Text className="text-slate-500 text-sm mt-0.5">
+                Your items are saved on this device.
+              </Text>
+            </View>
           </View>
-          <ChevronRight color="#CBD5E1" size={20} />
-        </TouchableOpacity>
+          <Text className="text-slate-500 text-[13px] leading-5 mb-4">
+            Create a free account to back up your archive and sync it across devices. It&apos;s
+            optional, and Relic works the same without one.
+          </Text>
+          <View className="flex-row gap-3">
+            <TouchableOpacity
+              onPress={() => router.push('/login')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              className="flex-1 bg-indigo-600 py-3.5 rounded-2xl items-center"
+            >
+              <Text className="text-white font-bold text-sm">Sign in</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push('/register')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              className="flex-1 bg-indigo-50 py-3.5 rounded-2xl items-center"
+            >
+              <Text className="text-indigo-700 font-bold text-sm">Create account</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        )}
 
         {/* --- SECTION 1: SYNC & STORAGE --- */}
         <Text className="text-slate-500 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
           Sync & Storage
         </Text>
         <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
-          <MenuItem 
-            icon={isSyncEnabled ? Cloud : CloudOff} 
-            title="Cloud Sync" 
-            subtitle={isSyncEnabled ? "Connected to Supabase" : "Working offline"}
+          <MenuItem
+            icon={user && sync.enabled ? Cloud : CloudOff}
+            title="Cloud Sync"
+            subtitle={syncSubtitle}
             color="#10B981" // Emerald
-            showChevron={false}
+            showChevron={!user}
+            onPress={user ? undefined : () => router.push('/login')}
             rightElement={
-              <Switch 
-                value={isSyncEnabled} 
-                onValueChange={setIsSyncEnabled}
-                trackColor={{ false: '#E2E8F0', true: '#10B981' }}
-                thumbColor="white"
-              />
+              user ? (
+                <Switch
+                  value={sync.enabled}
+                  onValueChange={(on) => (on ? turnSyncOn(user.id) : disableSync(user.id))}
+                  trackColor={{ false: '#E2E8F0', true: '#10B981' }}
+                  thumbColor="white"
+                />
+              ) : null
             }
           />
-          <MenuItem 
-            icon={Database} 
-            title="Database Size" 
-            subtitle="24.5 MB used / 50TB free space"
-            color="#6366F1" // Indigo
-          />
+          {user && sync.enabled && (
+            <MenuItem
+              icon={RefreshCw}
+              title="Sync now"
+              subtitle="Merge with your account right away"
+              color="#10B981" // Emerald
+              showChevron={false}
+              onPress={() => {
+                void syncNow();
+              }}
+            />
+          )}
           <MenuItem 
             icon={HardDrive} 
             title="Clear Cache" 
@@ -231,22 +371,19 @@ export default function MenuScreen() {
           />
         </View>
 
-        {/* --- LOGOUT BUTTON --- */}
-        <TouchableOpacity 
-          className="bg-white p-5 rounded-[24px] flex-row items-center justify-center mb-10"
-          style={softShadow}
-          activeOpacity={0.8}
-        >
-          <LogOut color="#EF4444" size={20} className="mr-2" />
-          <Text className="text-red-500 font-bold text-base">Log Out</Text>
-        </TouchableOpacity>
-
         {/* --- APP VERSION --- */}
         <Text className="text-center text-slate-400 text-xs font-medium mb-4">
-          Relic v1.0.0 (Build 42)
+          Relic v{Constants.expoConfig?.version ?? '1.0.0'}
         </Text>
 
       </ScrollView>
+      <LogoutModal
+        visible={logoutVisible}
+        busy={loggingOut}
+        onClose={() => setLogoutVisible(false)}
+        onSync={() => void logOut(true)}
+        onDiscard={() => void logOut(false)}
+      />
     </SafeAreaView>
   );
 }

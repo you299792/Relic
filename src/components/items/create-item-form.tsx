@@ -126,8 +126,16 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
         return;
       }
 
-      // Success!
+      // Success! Start the next item from a blank form
       setDuplicateModalVisible(false);
+      setDuplicateInfo(null);
+      setCategory(initialCategory ?? 'link');
+      setTitle('');
+      setUrl('');
+      setNoteContent('');
+      setThumbnailUri(null);
+      setSelectedFile(null);
+      setTagsInput('');
       if (onSuccess && result.item) {
         onSuccess(result.item);
       } else {

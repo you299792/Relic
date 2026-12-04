@@ -14,6 +14,10 @@ export interface RelicItem {
   fileName?: string | null;
   fileSize?: number | null;
   mimeType?: string | null;
+  /** Where the file is stored in the account's cloud storage, once uploaded. */
+  filePath?: string | null;
+  /** Where the picked thumbnail is stored in cloud storage, once uploaded. */
+  thumbnailPath?: string | null;
   tags: string[];
   collectionId?: string | null;
   createdAt: string;

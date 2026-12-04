@@ -3,85 +3,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
 import { checkDuplicateItem } from '../services/duplicate';
 import { isDeleted } from '../utils/trash';
+import { uuid } from '../utils/uuid';
 
 const STORAGE_KEY = '@relic_items_archive_v1';
 
-export const INITIAL_ITEMS: RelicItem[] = [
-  {
-    id: '1',
-    type: 'article',
-    category: 'link',
-    title: 'The Art of Noticing',
-    source: 'Medium',
-    url: 'https://medium.com/art-of-noticing',
-    image: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=600&auto=format&fit=crop',
-    imgHeight: 'h-56',
-    note: 'Fascinating read on how paying attention to the small details in life can drastically improve your creativity and overall well-being.',
-    tags: ['mindfulness', 'creativity'],
-    createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-    savedAt: '2 hours ago',
-  },
-  {
-    id: '2',
-    type: 'website',
-    category: 'link',
-    title: 'React Native Reanimated Docs',
-    source: 'reactnative.dev',
-    url: 'https://docs.swmansion.com/react-native-reanimated',
-    image: null,
-    imgHeight: 'h-0',
-    note: 'Need to dive deep into the shared value API. The new layout animations look incredibly smooth. I should test this with the new collections feature.',
-    tags: ['react-native', 'animation'],
-    createdAt: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
-    savedAt: '5 hours ago',
-  },
-  {
-    id: '3',
-    type: 'image',
-    category: 'file',
-    title: 'Minimalist Workspace Setup',
-    source: 'Dribbble',
-    fileName: 'minimal_workspace.jpg',
-    fileSize: 2450000,
-    mimeType: 'image/jpeg',
-    image: 'https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=600&auto=format&fit=crop',
-    imgHeight: 'h-64',
-    note: 'Love the warm lighting and the wooden desk texture here. Great inspiration for my next desk setup.',
-    tags: ['workspace', 'design'],
-    createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
-    savedAt: 'Yesterday',
-  },
-  {
-    id: '4',
-    type: 'article',
-    category: 'link',
-    title: 'SQLite Performance',
-    source: 'dev.to',
-    url: 'https://dev.to/sqlite-performance-guide',
-    image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=600&auto=format&fit=crop',
-    imgHeight: 'h-40',
-    note: 'Crucial for Relic: Remember to use indexes on foreign keys and use FTS5 for full-text search.',
-    tags: ['database', 'sqlite'],
-    createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
-    savedAt: 'Yesterday',
-  },
-  {
-    id: '5',
-    type: 'image',
-    category: 'file',
-    title: 'Kyoto, Japan',
-    source: 'Unsplash',
-    fileName: 'kyoto_street.jpg',
-    fileSize: 3200000,
-    mimeType: 'image/jpeg',
-    image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=600&auto=format&fit=crop',
-    imgHeight: 'h-72',
-    note: 'A beautiful quiet street. Adding this to the travel itinerary for next spring. The architecture is incredible.',
-    tags: ['travel', 'japan'],
-    createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-    savedAt: '2 days ago',
-  },
-];
+/** The example items older versions showed on first launch. They are removed from storage when found. */
+const LEGACY_SAMPLE_TITLES: Record<string, string> = {
+  '1': 'The Art of Noticing',
+  '2': 'React Native Reanimated Docs',
+  '3': 'Minimalist Workspace Setup',
+  '4': 'SQLite Performance',
+  '5': 'Kyoto, Japan',
+};
+const isLegacySample = (item: RelicItem) => LEGACY_SAMPLE_TITLES[item.id] === item.title;
 
 // In-memory cache + listeners to notify all mounted hooks across screens.
 // The cache holds every item, including those in Recently Deleted.
@@ -98,8 +32,11 @@ export function loadItems(): Promise<RelicItem[]> {
   if (inMemoryItems) return Promise.resolve(inMemoryItems);
   pendingLoad ??= AsyncStorage.getItem(STORAGE_KEY)
     .then(async (stored) => {
-      const loaded: RelicItem[] = stored ? JSON.parse(stored) : INITIAL_ITEMS;
-      if (!stored) await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      const parsed: RelicItem[] = stored ? JSON.parse(stored) : [];
+      const loaded = parsed.filter((item) => !isLegacySample(item));
+      if (!stored || loaded.length !== parsed.length) {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      }
       inMemoryItems = loaded;
       notifyListeners(loaded);
       return loaded;
@@ -126,7 +63,7 @@ async function apply(change: (all: RelicItem[]) => RelicItem[]) {
 
 /**
  * Applies a change only once the saved items have loaded. Without this, an early
- * change could overwrite them with the sample items shown while loading.
+ * change could overwrite them with the empty list shown while loading.
  */
 function mutate(change: (all: RelicItem[]) => RelicItem[]) {
   if (inMemoryItems) return apply(change);
@@ -137,6 +74,19 @@ function mutate(change: (all: RelicItem[]) => RelicItem[]) {
 
 const patchItem = (id: string, changes: Partial<RelicItem>) =>
   mutate((all) => all.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+
+/** Calls `listener` whenever the saved items change. Returns a function that stops it. */
+export function subscribeItems(listener: (items: RelicItem[]) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Rewrites the saved items from their current state. Used by sync. */
+export function replaceItems(change: (current: RelicItem[]) => RelicItem[]) {
+  return mutate(change);
+}
 
 export function restoreItem(id: string) {
   return patchItem(id, { deletedAt: null, deletedWith: null });
@@ -190,7 +140,7 @@ export function removeFromCollections(collectionIds: ReadonlySet<string>) {
 }
 
 export function useItems() {
-  const [allItems, setAllItems] = useState<RelicItem[]>(() => inMemoryItems || INITIAL_ITEMS);
+  const [allItems, setAllItems] = useState<RelicItem[]>(() => inMemoryItems ?? []);
   const [loading, setLoading] = useState<boolean>(() => !inMemoryItems);
 
   useEffect(() => {
@@ -296,7 +246,7 @@ export function useItems() {
       }
 
       const newItem: RelicItem = {
-        id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+        id: uuid(),
         type: resolvedType,
         category: data.category,
         title: data.title.trim(),

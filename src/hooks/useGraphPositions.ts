@@ -12,7 +12,7 @@ let pendingLoad: Promise<SavedPositions> | null = null;
 const listeners = new Set<(positions: SavedPositions) => void>();
 
 /** Reads the saved positions once. A failed read is not cached, so it can be retried. */
-function loadPositions(): Promise<SavedPositions> {
+export function loadPositions(): Promise<SavedPositions> {
   if (inMemory) return Promise.resolve(inMemory);
   pendingLoad ??= AsyncStorage.getItem(STORAGE_KEY)
     .then((stored) => {
@@ -51,6 +51,19 @@ function mutate(change: (current: SavedPositions) => SavedPositions) {
   return loadPositions()
     .then(() => apply(change))
     .catch((err) => console.error('Failed to update graph positions:', err));
+}
+
+/** Calls `listener` whenever the saved positions change. Returns a function that stops it. */
+export function subscribePositions(listener: (positions: SavedPositions) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Rewrites the saved positions from their current state. Used by sync. */
+export function replaceGraphPositions(change: (current: SavedPositions) => SavedPositions) {
+  return mutate(change);
 }
 
 /** Adds or moves the given nodes. Others, including ones not shown now, are kept. */

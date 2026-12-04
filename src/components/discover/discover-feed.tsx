@@ -20,7 +20,7 @@ import {
   Image as ImageIcon,
   ArrowUp,
 } from 'lucide-react-native';
-import { useItems, restoreItem, INITIAL_ITEMS } from '../../hooks/useItems';
+import { useItems, restoreItem } from '../../hooks/useItems';
 import { normalizeUrl } from '../../services/duplicate';
 import { fetchPreviewImage } from '../../services/scraper';
 import { timeAgo } from '../../utils/date';
@@ -43,7 +43,6 @@ import {
 import { CategoryPickerButton } from './category-picker-button';
 import { ArticleSkeletonList } from './article-skeleton';
 
-const SAMPLE_IDS = new Set(INITIAL_ITEMS.map((i) => i.id));
 const SHOW_TOP_AFTER_PX = 900;
 /** Sits just above the floating tab bar (bottom 24 + height 76 + 24 gap). */
 const BACK_TO_TOP_BOTTOM = 124;
@@ -210,7 +209,7 @@ interface FeedResult {
 
 export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const { items, trashedItems, addItem, deleteItem } = useItems();
-  const [interests, setInterests] = useState(() => buildInterests(items, SAMPLE_IDS));
+  const [interests, setInterests] = useState(() => buildInterests(items));
   const [reloadToken, setReloadToken] = useState(0);
   const [result, setResult] = useState<FeedResult | null>(null);
   const [shown, setShown] = useState<DiscoverArticle[]>([]);
@@ -388,7 +387,7 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       }
     }
     // Pool exhausted (or search / failed): fetch fresh articles from the network.
-    if (personalized) setInterests(buildInterests(items, SAMPLE_IDS));
+    if (personalized) setInterests(buildInterests(items));
     forceRef.current = true;
     setReloadToken((n) => n + 1);
   };
