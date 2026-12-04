@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { AlertTriangle, ExternalLink, X } from 'lucide-react-native';
 import { RelicItem } from '../../types/models';
+import { formatSavedAt } from '../../utils/date';
 
 interface DuplicateAlertModalProps {
   visible: boolean;
@@ -59,7 +60,7 @@ export function DuplicateAlertModal({
                       Existing: {matchedItem.title}
                     </Text>
                     <Text style={styles.matchedItemMeta}>
-                      Saved: {matchedItem.savedAt || 'Previously'} • Type: {matchedItem.category.toUpperCase()}
+                      Saved: {formatSavedAt(matchedItem.createdAt, matchedItem.savedAt || 'Previously')} • Type: {matchedItem.category.toUpperCase()}
                     </Text>
                   </View>
                 )}

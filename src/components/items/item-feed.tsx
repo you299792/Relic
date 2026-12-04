@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, usePathname } from 'expo-router';
 import { withFrom } from '../../utils/nav';
+import { formatSavedAt } from '../../utils/date';
 import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import {
   Search,
@@ -303,7 +304,7 @@ export function ItemFeed({
             </Text>
           </View>
           <View className="flex-row items-center gap-2">
-            <Text className="text-slate-400 text-xs font-medium">{item.savedAt}</Text>
+            <Text className="text-slate-400 text-xs font-medium">{formatSavedAt(item.createdAt, item.savedAt)}</Text>
             <ItemMenu
               title={item.title}
               onEdit={() => router.push(withFrom(`/item/${item.id}`, pathname, { edit: '1' }))}

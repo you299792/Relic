@@ -36,6 +36,7 @@ import { LinkPickerModal } from '../../components/items/link-picker-modal';
 import { getTypeMeta } from '../../components/items/type-meta';
 import { useItemLinks } from '../../hooks/useItemLinks';
 import { itemRoute } from '../../utils/nav';
+import { formatSavedAt } from '../../utils/date';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -264,7 +265,7 @@ export default function ItemDetailScreen() {
 
           <View className="flex-row items-center gap-1">
             <Calendar size={12} color="#94A3B8" />
-            <Text className="text-slate-400 text-xs font-medium">{item.savedAt || 'Saved'}</Text>
+            <Text className="text-slate-400 text-xs font-medium">{formatSavedAt(item.createdAt, item.savedAt || 'Saved')}</Text>
           </View>
         </View>
 
