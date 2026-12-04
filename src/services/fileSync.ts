@@ -63,8 +63,8 @@ async function uploadable(uri: string, title: string, strict: boolean): Promise<
   return true;
 }
 
-async function upload(path: string, uri: string, contentType: string) {
-  const bytes = await readLocalBytes(uri);
+async function upload(path: string, uri: string, contentType: string, expectedSize?: number | null) {
+  const bytes = await readLocalBytes(uri, expectedSize);
   if (bytes.length === 0) throw new Error(`The file at ${uri} could not be read`);
   const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: true });
   if (error) throw new Error(`Uploading ${path} failed: ${error.message}`);
@@ -90,11 +90,17 @@ export async function uploadFiles(
     const item = byId.get(id);
     if (!item) continue;
     const result: UploadedPaths = {};
+    if (item.category === 'file' || item.image) {
+      console.log(
+        `[files] "${item.title}" type=${item.type} mime=${item.mimeType} size=${item.fileSize} ` +
+          `fileUri=${item.fileUri} image=${item.image} filePath=${row.file_path} thumb=${row.thumbnail_path}`
+      );
+    }
 
     if (hasLocalFile(item) && !row.file_path && (await uploadable(item.fileUri!, item.title, strict))) {
       const name = safeName(item.fileName ?? item.fileUri!.split('/').pop() ?? 'file');
       const path = `${uid}/${id}/${name}`;
-      await upload(path, item.fileUri!, item.mimeType ?? 'application/octet-stream');
+      await upload(path, item.fileUri!, item.mimeType ?? 'application/octet-stream', item.fileSize);
       result.filePath = path;
     }
     if (hasLocalThumbnail(item) && !row.thumbnail_path && (await uploadable(item.image!, item.title, strict))) {
@@ -149,6 +155,9 @@ export async function downloadFiles(
     if (!item) continue;
     const update: LocalFileUpdate = {};
 
+    if (row.file_path || row.thumbnail_path) {
+      console.log(`[files] restore "${row.title}" filePath=${row.file_path} thumb=${row.thumbnail_path} local=${item.fileUri}`);
+    }
     const haveFile = !!item.fileUri && (isRemoteUri(item.fileUri) || (await localFileExists(item.fileUri)));
     if (row.file_path && !haveFile) {
       const uri = await download(row.file_path, `${id}-${safeName(row.file_name ?? 'file')}`);

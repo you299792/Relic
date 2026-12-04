@@ -53,7 +53,9 @@ function base64ToBytes(base64: string): Uint8Array {
  * The file's contents, ready to upload. Tries several ways, because Expo Go doesn't let
  * the file system API read the folders the pickers save into, while `fetch` can.
  */
-export async function readLocalBytes(uri: string): Promise<Uint8Array> {
+export async function readLocalBytes(uri: string, expectedSize?: number | null): Promise<Uint8Array> {
+  // A reader that returns far fewer bytes than the file has is treated as having failed
+  const tooSmall = (length: number) => !!expectedSize && expectedSize >= 100 && length < expectedSize * 0.5;
   const readers: [string, () => Promise<Uint8Array>][] = [
     ['fetch', async () => new Uint8Array(await (await fetch(uri)).arrayBuffer())],
     ['file', async () => new Uint8Array(await new File(uri).arrayBuffer())],
@@ -67,13 +69,52 @@ export async function readLocalBytes(uri: string): Promise<Uint8Array> {
   for (const [name, read] of readers) {
     try {
       const bytes = await read();
-      if (bytes.length > 0) return bytes;
-      failures.push(`${name}: empty`);
+      if (bytes.length > 0 && !tooSmall(bytes.length)) return bytes;
+      failures.push(`${name}: got ${bytes.length} bytes${expectedSize ? ` of ${expectedSize}` : ''}`);
     } catch (err) {
       failures.push(`${name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   throw new Error(`Could not read ${uri} (${failures.join('; ')})`);
+}
+
+/**
+ * Copies a freshly picked file into the app's own folder, so it survives the picker's cache
+ * being cleared and can be read, synced and opened later. Falls back to the original uri.
+ */
+export async function persistPickedFile(
+  uri: string,
+  name: string,
+  source: { size?: number | null; base64?: string | null } = {}
+): Promise<string> {
+  const docs = FileSystem.documentDirectory;
+  if (!fileSyncSupported || !docs || uri.startsWith(docs)) return uri;
+  try {
+    const dir = new Directory(Paths.document, DOWNLOADS_DIR);
+    dir.create({ idempotent: true, intermediates: true });
+    const safe = name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80) || 'file';
+    const dest = new File(dir, `${Date.now()}-${safe}`);
+    // Photos come with their data, so nothing has to be read from the picker's cache
+    if (source.base64) {
+      dest.create({ overwrite: true });
+      dest.write(base64ToBytes(source.base64));
+      return dest.uri;
+    }
+    try {
+      await FileSystem.copyAsync({ from: uri, to: dest.uri });
+      const copied = await localFileInfo(dest.uri);
+      if (copied.exists && (!source.size || (copied.size ?? 0) >= source.size * 0.5)) return dest.uri;
+    } catch {
+      // Expo Go can block copying from the picker's cache; reading the bytes still works
+    }
+    const bytes = await readLocalBytes(uri, source.size);
+    dest.create({ overwrite: true });
+    dest.write(bytes);
+    return dest.uri;
+  } catch (err) {
+    console.warn('Could not keep a copy of the picked file:', err);
+    return uri;
+  }
 }
 
 /** A uri inside the app's own folder for the file. Expo Go can't read the picker's cache, so those files are copied. */

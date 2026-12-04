@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { persistPickedFile } from '../../services/fileSystem';
 import { ImagePlus, X, Image as ImageIcon } from 'lucide-react-native';
 
 interface ThumbnailPickerProps {
@@ -43,10 +44,12 @@ export function ThumbnailPicker({
         allowsEditing: true,
         quality: 0.8,
         aspect: [16, 9],
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        onImageSelected(result.assets[0].uri);
+        const asset = result.assets[0];
+        onImageSelected(await persistPickedFile(asset.uri, asset.fileName ?? 'thumbnail.jpg', { base64: asset.base64 }));
       }
     } catch (err) {
       console.error('Error selecting image:', err);
