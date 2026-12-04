@@ -239,7 +239,7 @@ export function ItemFeed({
       {item.image && (
         <Image 
           source={{ uri: item.image }} 
-          className={`w-full ${item.imgHeight || 'h-48'}`}
+          className={`w-full ${item.imgHeight && item.imgHeight !== 'h-0' ? item.imgHeight : 'h-48'}`}
           resizeMode="cover"
         />
       )}
