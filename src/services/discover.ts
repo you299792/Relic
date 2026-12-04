@@ -75,15 +75,14 @@ function words(text?: string): string[] {
 
 /**
  * Ranks topics from the user's saved items. Tags count most, title words less,
- * note words least; newer items weigh more. `ignoreIds` skips the bundled sample items.
+ * note words least; newer items weigh more.
  */
-export function buildInterests(items: RelicItem[], ignoreIds: Set<string> = new Set()): string[] {
+export function buildInterests(items: RelicItem[]): string[] {
   const scores = new Map<string, number>();
   const add = (term: string, weight: number) => scores.set(term, (scores.get(term) ?? 0) + weight);
   const now = Date.now();
 
   for (const item of items) {
-    if (ignoreIds.has(item.id)) continue;
     const created = item.createdAt ? new Date(item.createdAt).getTime() : now;
     const ageDays = Math.max(0, (now - (Number.isNaN(created) ? now : created)) / 86400000);
     const recency = 1 + 1 / (1 + ageDays / 7);

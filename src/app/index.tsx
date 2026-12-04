@@ -11,12 +11,14 @@ import {
 } from 'lucide-react-native';
 import { useItems } from '../hooks/useItems';
 import { useCollections } from '../hooks/useCollections';
+import { useItemLinks } from '../hooks/useItemLinks';
 import { ItemFeed, FeedStat } from '../components/items/item-feed';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { items, deleteItem } = useItems();
   const { collections } = useCollections();
+  const { links } = useItemLinks();
 
   // Dynamic stats calculated from real items
   const stats = useMemo<FeedStat[]>(() => {
@@ -29,6 +31,9 @@ export default function DashboardScreen() {
     const allTags = new Set<string>();
     items.forEach((i) => i.tags?.forEach((t) => allTags.add(t)));
 
+    const itemIds = new Set(items.map((i) => i.id));
+    const relationshipCount = links.filter((l) => itemIds.has(l.fromId) && itemIds.has(l.toId)).length;
+
     return [
       { id: '1', label: 'Total Items', count: items.length, icon: FileText, color: '#6366F1' },
       { id: '2', label: 'Collections', count: collections.length, icon: Folder, color: '#F59E0B' },
@@ -36,9 +41,9 @@ export default function DashboardScreen() {
       { id: '4', label: 'Media', count: mediaCount, icon: ImageIcon, color: '#EC4899' },
       { id: '5', label: 'Notes', count: notesCount, icon: FileText, color: '#8B5CF6' },
       { id: '6', label: 'Tags', count: allTags.size, icon: Tag, color: '#06B6D4' },
-      { id: '7', label: 'Relationships', count: 18, icon: Network, color: '#3B82F6' },
+      { id: '7', label: 'Relationships', count: relationshipCount, icon: Network, color: '#3B82F6' },
     ];
-  }, [items, collections.length]);
+  }, [items, links, collections.length]);
 
   return (
     <ItemFeed
