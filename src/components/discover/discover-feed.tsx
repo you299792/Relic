@@ -10,6 +10,7 @@ import {
   NativeSyntheticEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import {
   Bookmark,
@@ -219,6 +220,8 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [done, setDone] = useState(false);
   const [showTop, setShowTop] = useState(false);
+  // The tab bar is lifted above the phone's navigation bar, so the button rises with it
+  const bottomInset = useSafeAreaInsets().bottom;
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
   /** True while the first load or a refresh is in progress. */
   const [refreshing, setRefreshing] = useState(true);
@@ -556,13 +559,13 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         removeClippedSubviews
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 + bottomInset }}
       />
       {showTop && (
         <Animated.View
           pointerEvents="box-none"
           className="absolute left-0 right-0 items-center"
-          style={[{ bottom: BACK_TO_TOP_BOTTOM }, backToTopStyle]}
+          style={[{ bottom: BACK_TO_TOP_BOTTOM + bottomInset }, backToTopStyle]}
         >
           <TouchableOpacity
             onPress={scrollToTop}
