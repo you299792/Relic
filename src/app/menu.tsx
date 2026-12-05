@@ -26,9 +26,6 @@ import { useRouter } from 'expo-router';
 import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
 import {
   Moon,
-  Bell,
-  Download,
-  Upload,
   Trash2,
   Tag,
   HelpCircle,
@@ -112,7 +109,6 @@ export default function MenuScreen() {
     else void logOut(true);
   };
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [notifications, setNotifications] = useState(true);
 
   // Shared shadow style
   const softShadow = {
@@ -306,21 +302,6 @@ export default function MenuScreen() {
               />
             }
           />
-          <MenuItem 
-            icon={Bell} 
-            title="Notifications" 
-            subtitle="Daily resurface reminders"
-            color="#EC4899" // Pink
-            showChevron={false}
-            rightElement={
-              <Switch 
-                value={notifications} 
-                onValueChange={setNotifications}
-                trackColor={{ false: '#E2E8F0', true: '#EC4899' }}
-                thumbColor="white"
-              />
-            }
-          />
         </View>
 
         {/* --- SECTION 3: DATA MANAGEMENT --- */}
@@ -329,22 +310,11 @@ export default function MenuScreen() {
         </Text>
         <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
           <MenuItem 
-            icon={Download} 
-            title="Export Backup" 
-            subtitle="Save your archive to a JSON file"
-            color="#3B82F6" // Blue
-          />
-          <MenuItem 
-            icon={Upload} 
-            title="Import Data" 
-            subtitle="Restore from a previous backup"
-            color="#3B82F6" // Blue
-          />
-          <MenuItem 
             icon={Tag} 
             title="Manage Tags" 
             subtitle="Rename or delete existing tags"
             color="#F59E0B" // Amber
+            onPress={() => router.push('/tags')}
           />
           <MenuItem 
             icon={Trash2} 
