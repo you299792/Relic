@@ -1,6 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
 import { Plus, LucideIcon } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface FABProps {
   onPress: () => void;
@@ -21,6 +22,8 @@ export function FAB({
   style,
   accessibilityLabel = 'Add item',
 }: FABProps) {
+  // Sits above the tab bar, which is lifted by the phone's own navigation bar
+  const bottomInset = useSafeAreaInsets().bottom;
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -31,6 +34,7 @@ export function FAB({
         styles.fab,
         { backgroundColor },
         styles.shadow,
+        { bottom: FAB_BOTTOM + bottomInset },
         style,
       ]}
     >
@@ -39,11 +43,13 @@ export function FAB({
   );
 }
 
+/** Space above the bottom of the screen: clears the 76px tab bar and its gap. */
+const FAB_BOTTOM = 116;
+
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    bottom: 104, // Positioned above the 76px bottom tab bar
-    right: 20,
+    right: 32,
     width: 58,
     height: 58,
     borderRadius: 29,
