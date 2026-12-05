@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight, Folder, LucideIcon, Trash2 } from 'lucide-react-native';
 import { RETENTION_DAYS } from '../../utils/trash';
+import { usePalette } from '../../hooks/usePalette';
 
 interface DeleteFolderModalProps {
   visible: boolean;
@@ -55,13 +56,13 @@ function Sheet({
   return (
     <Pressable className="flex-1 bg-black/40 justify-end" onPress={onClose}>
       <Pressable
-        className="bg-white rounded-t-[28px] px-5 pt-5 pb-9"
+        className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
         onPress={(e) => e.stopPropagation()}
       >
         {withItems === null ? (
           <>
-            <Text className="text-slate-900 text-lg font-extrabold mb-1.5">Delete folder?</Text>
-            <Text className="text-slate-500 text-sm mb-4">
+            <Text className="text-slate-900 dark:text-slate-50 text-lg font-extrabold mb-1.5">Delete folder?</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm mb-4">
               {folders} contains {plural(itemCount, 'item')}. What should be deleted?
             </Text>
             <Choice
@@ -81,16 +82,16 @@ function Sheet({
               onPress={onClose}
               activeOpacity={0.8}
               accessibilityRole="button"
-              className="bg-slate-100 py-3.5 rounded-2xl items-center mt-1"
+              className="bg-slate-100 dark:bg-slate-800 py-3.5 rounded-2xl items-center mt-1"
             >
-              <Text className="text-slate-700 font-bold">Cancel</Text>
+              <Text className="text-slate-700 dark:text-slate-200 font-bold">Cancel</Text>
             </TouchableOpacity>
           </>
         ) : (
           <>
-            <Text className="text-slate-900 text-lg font-extrabold mb-1.5">Are you sure?</Text>
-            <Text className="text-slate-500 text-sm mb-1.5">{summary()}</Text>
-            <Text className="text-slate-400 text-xs mb-5">
+            <Text className="text-slate-900 dark:text-slate-50 text-lg font-extrabold mb-1.5">Are you sure?</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm mb-1.5">{summary()}</Text>
+            <Text className="text-slate-400 dark:text-slate-500 text-xs mb-5">
               You can restore it for {RETENTION_DAYS} days.
             </Text>
             <View className="flex-row gap-3">
@@ -99,9 +100,9 @@ function Sheet({
                 onPress={() => (hasItems ? setWithItems(null) : onClose())}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                className="flex-1 bg-slate-100 py-3.5 rounded-2xl items-center"
+                className="flex-1 bg-slate-100 dark:bg-slate-800 py-3.5 rounded-2xl items-center"
               >
-                <Text className="text-slate-700 font-bold">{hasItems ? 'Back' : 'Cancel'}</Text>
+                <Text className="text-slate-700 dark:text-slate-200 font-bold">{hasItems ? 'Back' : 'Cancel'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => onConfirm(withItems)}
@@ -128,27 +129,28 @@ interface ChoiceProps {
 }
 
 function Choice({ icon: Icon, title, detail, destructive, onPress }: ChoiceProps) {
+  const colors = usePalette();
   return (
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.7}
       accessibilityRole="button"
-      className="flex-row items-center gap-3 border border-slate-200 rounded-2xl p-3.5 mb-3"
+      className="flex-row items-center gap-3 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 mb-3"
     >
       <View
-        className={`w-10 h-10 rounded-full items-center justify-center ${destructive ? 'bg-red-50' : 'bg-indigo-50'}`}
+        className={`w-10 h-10 rounded-full items-center justify-center ${destructive ? 'bg-red-50 dark:bg-red-950' : 'bg-indigo-50 dark:bg-indigo-950'}`}
       >
         <Icon size={18} color={destructive ? '#EF4444' : '#4F46E5'} />
       </View>
       <View className="flex-1">
         <Text
-          className={`text-base font-bold ${destructive ? 'text-red-500' : 'text-slate-800'}`}
+          className={`text-base font-bold ${destructive ? 'text-red-500 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'}`}
         >
           {title}
         </Text>
-        <Text className="text-slate-500 text-xs mt-0.5">{detail}</Text>
+        <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{detail}</Text>
       </View>
-      <ChevronRight size={18} color="#CBD5E1" />
+      <ChevronRight size={18} color={colors.outlineStrong} />
     </TouchableOpacity>
   );
 }

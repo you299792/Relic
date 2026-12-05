@@ -48,7 +48,7 @@ function Question({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
-    <View className="border-b border-slate-100">
+    <View className="border-b border-slate-100 dark:border-slate-800">
       <TouchableOpacity
         onPress={() => setOpen((v) => !v)}
         activeOpacity={0.7}
@@ -56,10 +56,10 @@ function Question({ q, a }: { q: string; a: string }) {
         accessibilityState={{ expanded: open }}
         className="flex-row items-center py-4 px-5 gap-3"
       >
-        <Text className="flex-1 text-slate-800 font-semibold text-[15px]">{q}</Text>
+        <Text className="flex-1 text-slate-800 dark:text-slate-100 font-semibold text-[15px]">{q}</Text>
         <Chevron size={18} color="#94A3B8" />
       </TouchableOpacity>
-      {open && <Text className="text-slate-600 text-[13px] leading-5 px-5 pb-4 -mt-1">{a}</Text>}
+      {open && <Text className="text-slate-600 dark:text-slate-300 text-[13px] leading-5 px-5 pb-4 -mt-1">{a}</Text>}
     </View>
   );
 }
@@ -67,7 +67,7 @@ function Question({ q, a }: { q: string; a: string }) {
 export default function HelpScreen() {
   return (
     <InfoScreen title="Help & Support" subtitle="Answers to common questions">
-      <View className="bg-white rounded-[24px] overflow-hidden mb-6" style={softShadow}>
+      <View className="bg-white dark:bg-slate-900 rounded-[24px] overflow-hidden mb-6" style={softShadow}>
         {FAQ.map((item) => (
           <Question key={item.q} {...item} />
         ))}
@@ -84,7 +84,7 @@ export default function HelpScreen() {
           <Text className="text-white font-bold text-sm">Contact support</Text>
         </TouchableOpacity>
       ) : (
-        <Text className="text-center text-slate-400 text-xs">
+        <Text className="text-center text-slate-400 dark:text-slate-500 text-xs">
           Still stuck? Check Recently Deleted, then try “Sync now” in Menu.
         </Text>
       )}

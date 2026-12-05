@@ -44,9 +44,9 @@ export default function RegisterScreen() {
       footer={
         <>
           <View className="flex-row justify-center mt-6">
-            <Text className="text-slate-500 text-sm">Already have an account? </Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm">Already have an account? </Text>
             <TouchableOpacity onPress={() => router.replace('/login')} hitSlop={8}>
-              <Text className="text-indigo-600 text-sm font-bold">Sign in</Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-bold">Sign in</Text>
             </TouchableOpacity>
           </View>
           <ContinueWithoutAccount />

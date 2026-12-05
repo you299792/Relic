@@ -69,20 +69,20 @@ export default function SearchScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       
       {/* --- HEADER & SEARCH BAR --- */}
       <View className="px-5 pt-4 pb-5">
-        <Text className="text-slate-900 text-3xl font-extrabold tracking-tight mb-5">Search</Text>
+        <Text className="text-slate-900 dark:text-slate-50 text-3xl font-extrabold tracking-tight mb-5">Search</Text>
         
         {/* Search Input */}
         <View 
-          className="flex-row items-center bg-white rounded-2xl px-4 py-4"
+          className="flex-row items-center bg-white dark:bg-slate-900 rounded-2xl px-4 py-4"
           style={softShadow}
         >
           <SearchIcon color="#64748B" size={20} />
           <TextInput
-            className="flex-1 text-slate-800 text-base ml-3 font-medium"
+            className="flex-1 text-slate-800 dark:text-slate-100 text-base ml-3 font-medium"
             placeholder="Search items, tags, notes..."
             placeholderTextColor="#94A3B8"
             value={query}
@@ -95,7 +95,7 @@ export default function SearchScreen() {
           {query.length > 0 && (
             <TouchableOpacity 
               onPress={() => setQuery('')} 
-              className="p-1.5 bg-slate-100 rounded-full ml-2"
+              className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-full ml-2"
             >
               <X color="#64748B" size={16} />
             </TouchableOpacity>
@@ -117,12 +117,12 @@ export default function SearchScreen() {
                 key={filter}
                 onPress={() => setActiveFilter(filter)}
                 className={`px-5 py-2.5 rounded-full ${
-                  isActive ? 'bg-indigo-600' : 'bg-white'
+                  isActive ? 'bg-indigo-600' : 'bg-white dark:bg-slate-900'
                 }`}
                 style={!isActive ? softShadow : {}}
               >
                 <Text className={`text-sm font-semibold tracking-wide ${
-                  isActive ? 'text-white' : 'text-slate-600'
+                  isActive ? 'text-white' : 'text-slate-600 dark:text-slate-300'
                 }`}>
                   {filter}
                 </Text>
@@ -144,9 +144,9 @@ export default function SearchScreen() {
             <View className="mb-10">
               <View className="flex-row items-center gap-2 mb-5">
                 <Clock color="#64748B" size={20} />
-                <Text className="text-slate-800 text-lg font-bold flex-1">Recent Searches</Text>
+                <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold flex-1">Recent Searches</Text>
                 <TouchableOpacity onPress={clearRecent} hitSlop={8} accessibilityRole="button">
-                  <Text className="text-indigo-600 text-sm font-semibold">Clear</Text>
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-semibold">Clear</Text>
                 </TouchableOpacity>
               </View>
               <View className="flex-row flex-wrap gap-3">
@@ -154,10 +154,10 @@ export default function SearchScreen() {
                   <TouchableOpacity
                     key={term}
                     onPress={() => setQuery(term)}
-                    className="bg-white px-4 py-3 rounded-xl flex-row items-center"
+                    className="bg-white dark:bg-slate-900 px-4 py-3 rounded-xl flex-row items-center"
                     style={softShadow}
                   >
-                    <Text className="text-slate-600 font-medium text-sm">{term}</Text>
+                    <Text className="text-slate-600 dark:text-slate-300 font-medium text-sm">{term}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -169,16 +169,16 @@ export default function SearchScreen() {
             <View className="mb-10">
               <View className="flex-row items-center gap-2 mb-5">
                 <TrendingUp color="#64748B" size={20} />
-                <Text className="text-slate-800 text-lg font-bold">Suggested Tags</Text>
+                <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold">Suggested Tags</Text>
               </View>
               <View className="flex-row flex-wrap gap-2.5">
                 {suggestedTags.map((tag) => (
                   <TouchableOpacity
                     key={tag}
                     onPress={() => setQuery(tag)}
-                    className="bg-indigo-50/80 px-4 py-2.5 rounded-xl"
+                    className="bg-indigo-50/80 dark:bg-indigo-950/80 px-4 py-2.5 rounded-xl"
                   >
-                    <Text className="text-indigo-600 font-semibold text-sm">#{tag}</Text>
+                    <Text className="text-indigo-600 dark:text-indigo-400 font-semibold text-sm">#{tag}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -188,15 +188,15 @@ export default function SearchScreen() {
           ) : loading ? null : (
             // Active state: the user's own items
           <View className="mb-8">
-            <Text className="text-slate-500 text-sm font-semibold mb-4">
+            <Text className="text-slate-500 dark:text-slate-400 text-sm font-semibold mb-4">
               {results.length} {results.length === 1 ? 'item' : 'items'} in your Relic
               {trimmedQuery ? ` for "${trimmedQuery}"` : ''}
             </Text>
 
             {results.length === 0 && (
-              <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
-                <Text className="text-slate-800 text-base font-bold mb-1">No saved items found</Text>
-                <Text className="text-slate-500 text-xs text-center">
+              <View className="bg-white dark:bg-slate-900 rounded-3xl p-8 items-center" style={softShadow}>
+                <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">No saved items found</Text>
+                <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">
                   {activeFilter === 'All'
                     ? 'Try a different word.'
                     : `Nothing under ${activeFilter}. Try the All filter.`}
@@ -217,9 +217,9 @@ export default function SearchScreen() {
               <TouchableOpacity
                 onPress={() => setExpandedSearch(searchKey)}
                 accessibilityRole="button"
-                className="bg-indigo-50 py-3 rounded-2xl items-center"
+                className="bg-indigo-50 dark:bg-indigo-950 py-3 rounded-2xl items-center"
               >
-                <Text className="text-indigo-600 text-sm font-semibold">
+                <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-semibold">
                   Show all {results.length}
                 </Text>
               </TouchableOpacity>

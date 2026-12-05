@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { persistPickedFile } from '../../services/fileSystem';
 import { ImagePlus, X, Image as ImageIcon } from 'lucide-react-native';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 interface ThumbnailPickerProps {
   imageUri: string | null;
@@ -25,6 +27,8 @@ export function ThumbnailPicker({
   label = 'THUMBNAIL (OPTIONAL)',
   helperText = 'Add a cover image for this item',
 }: ThumbnailPickerProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [loading, setLoading] = useState(false);
 
   const pickImage = async () => {
@@ -118,7 +122,8 @@ export function ThumbnailPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   container: {
     marginBottom: 20,
   },
@@ -143,8 +148,8 @@ const styles = StyleSheet.create({
   uploadBox: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
+    borderColor: c.outlineStrong,
+    backgroundColor: c.fillSoft,
     borderRadius: 20,
     paddingVertical: 22,
     paddingHorizontal: 16,
@@ -163,7 +168,7 @@ const styles = StyleSheet.create({
   uploadPrompt: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#334155',
+    color: c.textMedium,
     marginBottom: 2,
   },
   uploadSubtext: {
@@ -175,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.outline,
     backgroundColor: '#000000',
   },
   previewImage: {

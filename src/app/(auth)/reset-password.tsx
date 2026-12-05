@@ -62,7 +62,7 @@ export default function ResetPasswordScreen() {
         <>
           <Notice tone="error">{linkError ?? 'This reset link is invalid or has expired.'}</Notice>
           <TouchableOpacity onPress={() => router.replace('/forgot-password')} hitSlop={8}>
-            <Text className="text-indigo-600 text-sm font-bold">Send a new reset link</Text>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-bold">Send a new reset link</Text>
           </TouchableOpacity>
         </>
       )}

@@ -15,6 +15,7 @@ import {
 import { getTypeMeta } from '../components/items/type-meta';
 import { confirmDestructive } from '../utils/confirm';
 import { daysLeft, folderGroupIds, RETENTION_DAYS } from '../utils/trash';
+import { usePalette } from '../hooks/usePalette';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -53,22 +54,22 @@ function TrashRow({
 }: TrashRowProps) {
   const left = daysLeft(deletedAt, now);
   return (
-    <View className="bg-white rounded-2xl p-3.5 mb-2.5" style={softShadow}>
+    <View className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 mb-2.5" style={softShadow}>
       <View className="flex-row items-center gap-3">
         <View className="p-2.5 rounded-xl" style={{ backgroundColor: `${color}15` }}>
           <Icon size={18} color={color} />
         </View>
         <View className="flex-1">
-          <Text className="text-slate-800 text-sm font-bold" numberOfLines={1}>
+          <Text className="text-slate-800 dark:text-slate-100 text-sm font-bold" numberOfLines={1}>
             {title}
           </Text>
           {detail ? (
-            <Text className="text-slate-500 text-xs mt-0.5" numberOfLines={1}>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5" numberOfLines={1}>
               {detail}
             </Text>
           ) : null}
           <Text
-            className={`text-xs font-semibold mt-0.5 ${left <= 3 ? 'text-red-500' : 'text-slate-400'}`}
+            className={`text-xs font-semibold mt-0.5 ${left <= 3 ? 'text-red-500 dark:text-red-400' : 'text-slate-400 dark:text-slate-500'}`}
           >
             {plural(left, 'day')} left
           </Text>
@@ -81,20 +82,20 @@ function TrashRow({
           activeOpacity={0.8}
           accessibilityRole="button"
           accessibilityLabel={`Restore ${title}`}
-          className="flex-1 flex-row items-center justify-center gap-1.5 bg-indigo-50 py-2.5 rounded-xl"
+          className="flex-1 flex-row items-center justify-center gap-1.5 bg-indigo-50 dark:bg-indigo-950 py-2.5 rounded-xl"
         >
           <RotateCcw size={14} color="#4F46E5" />
-          <Text className="text-indigo-700 text-xs font-bold">Restore</Text>
+          <Text className="text-indigo-700 dark:text-indigo-300 text-xs font-bold">Restore</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={onDeleteForever}
           activeOpacity={0.8}
           accessibilityRole="button"
           accessibilityLabel={`Permanently delete ${title}`}
-          className="flex-1 flex-row items-center justify-center gap-1.5 bg-red-50 py-2.5 rounded-xl"
+          className="flex-1 flex-row items-center justify-center gap-1.5 bg-red-50 dark:bg-red-950 py-2.5 rounded-xl"
         >
           <Trash2 size={14} color="#EF4444" />
-          <Text className="text-red-500 text-xs font-bold">Delete forever</Text>
+          <Text className="text-red-500 dark:text-red-400 text-xs font-bold">Delete forever</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -103,13 +104,14 @@ function TrashRow({
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2.5 mt-2">
+    <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2.5 mt-2">
       {children}
     </Text>
   );
 }
 
 export default function TrashScreen() {
+  const colors = usePalette();
   const router = useRouter();
   const { items, trashedItems } = useItems();
   const { allCollections, trashedFolders } = useCollections();
@@ -159,40 +161,40 @@ export default function TrashScreen() {
     );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       <View className="flex-row items-center gap-3 px-5 pt-3 pb-3">
         <TouchableOpacity
           onPress={goBack}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Back"
-          className="bg-white w-11 h-11 rounded-full items-center justify-center"
+          className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
           style={softShadow}
         >
-          <ArrowLeft size={20} color="#1E293B" />
+          <ArrowLeft size={20} color={colors.iconStrong} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-slate-900 text-xl font-extrabold tracking-tight">
+          <Text className="text-slate-900 dark:text-slate-50 text-xl font-extrabold tracking-tight">
             Recently Deleted
           </Text>
-          <Text className="text-slate-500 text-xs mt-0.5 font-medium">
+          <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
             Kept for {RETENTION_DAYS} days
           </Text>
         </View>
         {!isEmpty && (
           <TouchableOpacity onPress={confirmEmpty} hitSlop={8} accessibilityRole="button">
-            <Text className="text-red-500 text-sm font-bold">Empty</Text>
+            <Text className="text-red-500 dark:text-red-400 text-sm font-bold">Empty</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {isEmpty ? (
         <View className="flex-1 items-center justify-center px-10 -mt-16">
-          <View className="bg-white p-6 rounded-full mb-5" style={softShadow}>
-            <Trash2 color="#CBD5E1" size={36} />
+          <View className="bg-white dark:bg-slate-900 p-6 rounded-full mb-5" style={softShadow}>
+            <Trash2 color={colors.outlineStrong} size={36} />
           </View>
-          <Text className="text-slate-800 text-base font-bold mb-1">Nothing here</Text>
-          <Text className="text-slate-500 text-xs text-center">
+          <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">Nothing here</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">
             Deleted items and folders can be restored from here for {RETENTION_DAYS} days.
           </Text>
         </View>

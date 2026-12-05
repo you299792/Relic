@@ -12,17 +12,17 @@ export function AuthField({ label, secure, ...inputProps }: AuthFieldProps) {
 
   return (
     <View className="mb-4">
-      <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
+      <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">
         {label.toUpperCase()}
       </Text>
-      <View className="flex-row items-center bg-white border border-slate-200 rounded-2xl px-4">
+      <View className="flex-row items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4">
         <TextInput
           {...inputProps}
           secureTextEntry={secure && hidden}
           placeholderTextColor="#94A3B8"
           autoCapitalize="none"
           autoCorrect={false}
-          className="flex-1 py-3.5 text-[15px] text-slate-800 font-medium"
+          className="flex-1 py-3.5 text-[15px] text-slate-800 dark:text-slate-100 font-medium"
         />
         {secure && (
           <TouchableOpacity

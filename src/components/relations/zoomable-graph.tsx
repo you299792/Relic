@@ -23,6 +23,8 @@ import {
 } from '../../utils/viewport';
 import { GraphDrawing, HeldNode, LABEL_HEIGHT, LABEL_WIDTH, radiusFor } from './graph-drawing';
 import { NodeDetailsCard } from './node-details-card';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 /** Empty space around the outermost nodes, enough for their titles. */
 const WORLD_PADDING = 60;
@@ -69,6 +71,8 @@ export function ZoomableGraph({
   onSelect,
   onShowDetails,
 }: ZoomableGraphProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [cardHeight, setCardHeight] = useState(0);
   // A selected item can disappear (deleted, unlinked or filtered out), which closes the card
   const selected = visible.nodes.find((n) => n.item.id === selectedId) ?? null;
@@ -333,7 +337,8 @@ export function ZoomableGraph({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   fill: { flex: 1 },
   viewport: { flex: 1, overflow: 'hidden' },
   // Scaling from the top left keeps the pan and zoom math simple
@@ -345,7 +350,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 999,

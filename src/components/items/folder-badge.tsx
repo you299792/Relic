@@ -25,7 +25,7 @@ export function FolderBadge({ folder, large }: FolderBadgeProps) {
     >
       <Folder size={large ? 13 : 11} color={folder.color} fill={folder.color} />
       <Text
-        className={`text-slate-700 font-bold flex-shrink ${large ? 'text-xs' : 'text-[10px]'}`}
+        className={`text-slate-700 dark:text-slate-200 font-bold flex-shrink ${large ? 'text-xs' : 'text-[10px]'}`}
         numberOfLines={1}
       >
         {folder.name}

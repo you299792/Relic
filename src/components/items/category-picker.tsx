@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Link as LinkIcon, FileText, HardDrive } from 'lucide-react-native';
 import { ItemCategory } from '../../types/models';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 interface CategoryPickerProps {
   selected: ItemCategory;
@@ -15,6 +17,8 @@ const CATEGORIES: { id: ItemCategory; label: string; icon: typeof LinkIcon; desc
 ];
 
 export function CategoryPicker({ selected, onSelect }: CategoryPickerProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.container}>
       <Text style={styles.sectionLabel}>CATEGORY</Text>
@@ -61,7 +65,8 @@ export function CategoryPicker({ selected, onSelect }: CategoryPickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   container: {
     marginBottom: 20,
   },
@@ -91,8 +96,8 @@ const styles = StyleSheet.create({
     borderColor: '#6366F1',
   },
   tabButtonInactive: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
+    backgroundColor: c.card,
+    borderColor: c.outline,
   },
   iconWrap: {
     width: 36,
@@ -106,7 +111,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#4F46E5',
   },
   iconWrapInactive: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
   },
   tabLabel: {
     fontSize: 12,

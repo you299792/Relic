@@ -7,6 +7,7 @@ import {
 import { usePathname } from 'expo-router';
 import { Folder, House, Menu, Search, Waypoints, LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
+import { usePalette } from '../hooks/usePalette';
 import { StyleSheet, View, Text } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -21,6 +22,7 @@ type TabButtonProps = {
 };
 
 function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
+  const colors = usePalette();
   const progress = useSharedValue(isActive ? 1 : 0);
 
   useEffect(() => {
@@ -38,9 +40,9 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
   }));
 
   const activeColor = '#4F46E5'; // Indigo-600
-  const inactiveColor = '#94A3B8'; // Slate-400
+  const inactiveColor = colors.tabInactiveIcon;
   const activeText = '#FFFFFF';
-  const inactiveText = '#64748B';
+  const inactiveText = colors.tabInactiveLabel;
 
   return (
     <View style={styles.tabContainer}>
@@ -71,6 +73,7 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
 
 export default function AppTabs() {
   const pathname = usePathname();
+  const colors = usePalette();
   const isActive = (path: string) => pathname === path;
   const isTabBarHidden = ['/item', '/graph', '/trash', '/help', '/privacy', '/about', '/tags', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
     pathname.startsWith(path)
@@ -78,6 +81,7 @@ export default function AppTabs() {
 
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
+    { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow },
     isTabBarHidden ? { display: 'none' } : undefined,
   ]);
 

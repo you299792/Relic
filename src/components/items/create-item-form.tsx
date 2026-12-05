@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -20,6 +20,8 @@ import { FilePicker, SelectedFileInfo } from './file-picker';
 import { DuplicateAlertModal } from './duplicate-alert-modal';
 import { useItems } from '../../hooks/useItems';
 import { ItemCategory, RelicItem, DuplicateCheckResult } from '../../types/models';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 interface CreateItemFormProps {
   onSuccess?: (item: RelicItem) => void;
@@ -31,6 +33,8 @@ interface CreateItemFormProps {
 }
 
 export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCategory, returnTo }: CreateItemFormProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const { addItem, checkDuplicate } = useItems();
 
@@ -410,7 +414,8 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -431,14 +436,14 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   textInput: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.outline,
     borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
-    color: '#1E293B',
+    color: c.text,
     fontWeight: '500',
     shadowColor: '#64748B',
     shadowOffset: { width: 0, height: 2 },
@@ -456,15 +461,15 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   textInputWithIcon: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.outline,
     borderRadius: 18,
     paddingLeft: 46,
     paddingRight: 16,
     paddingVertical: 14,
     fontSize: 15,
-    color: '#1E293B',
+    color: c.text,
     fontWeight: '500',
     shadowColor: '#64748B',
     shadowOffset: { width: 0, height: 2 },

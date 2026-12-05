@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Modal,
   View,
@@ -10,6 +10,8 @@ import {
 import { AlertTriangle, ExternalLink, X } from 'lucide-react-native';
 import { RelicItem } from '../../types/models';
 import { formatSavedAt } from '../../utils/date';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 interface DuplicateAlertModalProps {
   visible: boolean;
@@ -28,6 +30,8 @@ export function DuplicateAlertModal({
   onSaveAnyway,
   onViewExisting,
 }: DuplicateAlertModalProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   if (!visible) return null;
 
   return (
@@ -114,7 +118,8 @@ export function DuplicateAlertModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.65)',
@@ -125,7 +130,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 28,
     padding: 24,
     alignItems: 'center',
@@ -153,7 +158,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#0F172A',
+    color: c.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -222,12 +227,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 16,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelBtnText: {
-    color: '#475569',
+    color: c.textMedium,
     fontWeight: '700',
     fontSize: 14,
   },

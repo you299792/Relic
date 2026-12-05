@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, LayoutChangeEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Maximize2, Waypoints, X } from 'lucide-react-native';
 import { GraphNode } from '../../utils/graph';
 import { getTypeMeta } from '../items/type-meta';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 const MAX_TAGS = 3;
 
@@ -18,6 +20,8 @@ interface NodeDetailsCardProps {
  * Three rows: what the item is, its relationships and tags, then the button.
  */
 export function NodeDetailsCard({ node, onClose, onShowDetails, onLayout }: NodeDetailsCardProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { item, degree } = node;
   const { Icon, label } = getTypeMeta(item);
   const tags = item.tags ?? [];
@@ -88,7 +92,8 @@ export function NodeDetailsCard({ node, onClose, onShowDetails, onLayout }: Node
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   card: {
     position: 'absolute',
     left: 12,
@@ -99,9 +104,9 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.outline,
     // Solid, so the graph behind never shows through the text
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     shadowColor: '#64748B',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
@@ -113,7 +118,7 @@ const styles = StyleSheet.create({
   iconBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF2FF' },
   // minWidth 0 lets long titles shorten instead of pushing the close button away
   headings: { flex: 1, minWidth: 0, gap: 3 },
-  title: { color: '#0F172A', fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  title: { color: c.text, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   subtitle: { color: '#64748B', fontSize: 12, fontWeight: '500' },
   closeButton: {
     alignSelf: 'flex-start',
@@ -122,7 +127,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -133,9 +138,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
   },
-  chipText: { color: '#475569', fontSize: 12, fontWeight: '600' },
+  chipText: { color: c.textMedium, fontSize: 12, fontWeight: '600' },
   relationChip: { backgroundColor: '#ECFDF5' },
   relationText: { color: '#047857', fontWeight: '700' },
   detailsButton: {

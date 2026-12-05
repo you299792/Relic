@@ -3,11 +3,13 @@
  * Android an SVG is rendered into a single bitmap, which turns blurry when zoomed
  * and gets very large for big graphs.
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { GraphNode, Point, RelationGraph } from '../../utils/graph';
 import { CATEGORY_COLORS } from './network-graph';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 export const LABEL_WIDTH = 96;
 export const LABEL_HEIGHT = 18;
@@ -60,6 +62,8 @@ export const GraphDrawing = React.memo(function GraphDrawing({
   selectedId,
   heldId,
 }: GraphDrawingProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   // The selected node and the items linked to it; everything else is faded
   const highlighted = new Set<string>(selectedId ? [selectedId] : []);
   for (const { source, target } of graph.edges) {
@@ -118,6 +122,8 @@ export const GraphDrawing = React.memo(function GraphDrawing({
 
 /** A line from a fixed point to the node being dragged. */
 function HeldLine({ from, x, y }: { from: Point; x: SharedValue<number>; y: SharedValue<number> }) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const style = useAnimatedStyle(() =>
     lineBetween(from, { x: x.get(), y: y.get() }, EDGE_THICKNESS * 2)
   );
@@ -138,6 +144,8 @@ interface HeldNodeProps {
  * so dragging doesn't re-render the rest of the graph.
  */
 export function HeldNode({ graph, positions, id, x, y }: HeldNodeProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const node = graph.nodes.find((n) => n.item.id === id);
   const radius = node ? radiusFor(node.degree) : 0;
   // Drawn around (0, 0) and moved into place
@@ -174,12 +182,13 @@ export function HeldNode({ graph, positions, id, x, y }: HeldNodeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   origin: { position: 'absolute', left: 0, top: 0 },
-  line: { position: 'absolute', backgroundColor: '#CBD5E1' },
+  line: { position: 'absolute', backgroundColor: c.outlineStrong },
   activeLine: { backgroundColor: '#6366F1' },
-  node: { position: 'absolute', borderWidth: 2, borderColor: '#FFFFFF' },
-  selectedNode: { borderWidth: 3, borderColor: '#1E293B' },
+  node: { position: 'absolute', borderWidth: 2, borderColor: c.card },
+  selectedNode: { borderWidth: 3, borderColor: c.text },
   faded: { opacity: FADED },
   label: {
     position: 'absolute',
@@ -187,6 +196,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 10,
     fontWeight: '600',
-    color: '#475569',
+    color: c.textMedium,
   },
 });

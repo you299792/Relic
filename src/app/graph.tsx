@@ -16,6 +16,7 @@ import { GraphToolbar, SearchResults } from '../components/relations/graph-toolb
 import { ItemCategory } from '../types/models';
 import { buildGraph, filterGraph, GraphNode, searchNodes } from '../utils/graph';
 import { withFrom } from '../utils/nav';
+import { usePalette } from '../hooks/usePalette';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -30,6 +31,7 @@ const RESET_MESSAGE =
   'Your arrangement will be deleted and the graph arranged automatically. This can’t be undone.';
 
 export default function GraphScreen() {
+  const colors = usePalette();
   const router = useRouter();
   const { items } = useItems();
   const { links } = useItemLinks();
@@ -128,11 +130,11 @@ export default function GraphScreen() {
   const isFiltered = visible.nodes.length < graph.nodes.length;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]">
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950">
       <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
         <View className="flex-1 mr-3">
-          <Text className="text-slate-900 text-xl font-extrabold tracking-tight">Network graph</Text>
-          <Text className="text-slate-500 text-xs mt-0.5 font-medium">
+          <Text className="text-slate-900 dark:text-slate-50 text-xl font-extrabold tracking-tight">Network graph</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
             {isFiltered ? `${visible.nodes.length} of ` : ''}
             {graph.nodes.length} linked items · {visible.edges.length}
             {isFiltered ? ` of ${graph.edges.length}` : ''}{' '}
@@ -145,11 +147,11 @@ export default function GraphScreen() {
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Reset layout"
-            className="flex-row items-center gap-1.5 bg-white h-11 px-3.5 rounded-full mr-2"
+            className="flex-row items-center gap-1.5 bg-white dark:bg-slate-900 h-11 px-3.5 rounded-full mr-2"
             style={softShadow}
           >
-            <RotateCcw size={15} color="#475569" />
-            <Text className="text-slate-600 text-xs font-bold">Reset</Text>
+            <RotateCcw size={15} color={colors.icon} />
+            <Text className="text-slate-600 dark:text-slate-300 text-xs font-bold">Reset</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
@@ -157,18 +159,18 @@ export default function GraphScreen() {
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Close full screen graph"
-          className="bg-white w-11 h-11 rounded-full items-center justify-center"
+          className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
           style={softShadow}
         >
-          <X size={20} color="#1E293B" />
+          <X size={20} color={colors.iconStrong} />
         </TouchableOpacity>
       </View>
 
       {graph.nodes.length === 0 ? (
         <View className="flex-1 items-center justify-center px-10">
-          <Waypoints color="#CBD5E1" size={40} />
-          <Text className="text-slate-800 text-base font-bold mt-3 mb-1">No relationships yet</Text>
-          <Text className="text-slate-500 text-xs text-center">Link two items to see them here.</Text>
+          <Waypoints color={colors.outlineStrong} size={40} />
+          <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mt-3 mb-1">No relationships yet</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">Link two items to see them here.</Text>
         </View>
       ) : (
         <>
@@ -197,7 +199,7 @@ export default function GraphScreen() {
             )}
             {visible.nodes.length === 0 && (
               <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-10">
-                <Text className="text-slate-500 text-sm text-center">
+                <Text className="text-slate-500 dark:text-slate-400 text-sm text-center">
                   Everything is filtered out. Tap a type above to show it again.
                 </Text>
               </View>

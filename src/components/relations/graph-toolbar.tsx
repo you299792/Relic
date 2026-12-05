@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Search, X } from 'lucide-react-native';
 import { ItemCategory } from '../../types/models';
 import { GraphNode } from '../../utils/graph';
 import { getTypeMeta } from '../items/type-meta';
 import { CATEGORY_COLORS } from './network-graph';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 const FILTERS: { category: ItemCategory; label: string }[] = [
   { category: 'link', label: 'Links' },
@@ -32,6 +34,8 @@ export function GraphToolbar({
   counts,
   onToggle,
 }: GraphToolbarProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.toolbar}>
       <View style={styles.searchBox}>
@@ -94,6 +98,8 @@ interface SearchResultsProps {
 
 /** List of matches, shown over the top of the graph while searching. */
 export function SearchResults({ results, onPick }: SearchResultsProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.results}>
       <ScrollView keyboardShouldPersistTaps="handled">
@@ -130,7 +136,8 @@ export function SearchResults({ results, onPick }: SearchResultsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   toolbar: { paddingHorizontal: 20, paddingBottom: 10, gap: 10 },
   searchBox: {
     flexDirection: 'row',
@@ -139,10 +146,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.outline,
+    backgroundColor: c.card,
   },
-  input: { flex: 1, paddingVertical: 11, fontSize: 15, color: '#1E293B' },
+  input: { flex: 1, paddingVertical: 11, fontSize: 15, color: c.text },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: {
     flexDirection: 'row',
@@ -152,12 +159,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.outline,
+    backgroundColor: c.card,
   },
   filterOff: { backgroundColor: 'transparent' },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  filterText: { fontSize: 12, fontWeight: '700', color: '#334155' },
+  filterText: { fontSize: 12, fontWeight: '700', color: c.textMedium },
   filterTextOff: { color: '#94A3B8', textDecorationLine: 'line-through' },
   results: {
     position: 'absolute',
@@ -169,8 +176,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.outline,
+    backgroundColor: c.card,
     elevation: 14,
     shadowColor: '#64748B',
     shadowOffset: { width: 0, height: 8 },
@@ -187,7 +194,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F1F5F9',
   },
   resultText: { flex: 1, minWidth: 0 },
-  resultTitle: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
+  resultTitle: { fontSize: 14, fontWeight: '700', color: c.text },
   resultSubtitle: { marginTop: 2, fontSize: 12, color: '#94A3B8' },
   noResults: { padding: 16, textAlign: 'center', fontSize: 13, color: '#64748B' },
 });

@@ -49,12 +49,12 @@ const SECTIONS: { title: string; body: string[] }[] = [
 export default function PrivacyScreen() {
   return (
     <InfoScreen title="Privacy Policy" subtitle={`Last updated ${UPDATED}`}>
-      <View className="bg-white rounded-[24px] p-5" style={softShadow}>
+      <View className="bg-white dark:bg-slate-900 rounded-[24px] p-5" style={softShadow}>
         {SECTIONS.map((section, index) => (
           <View key={section.title} className={index === 0 ? '' : 'mt-6'}>
-            <Text className="text-slate-900 font-bold text-base mb-2">{section.title}</Text>
+            <Text className="text-slate-900 dark:text-slate-50 font-bold text-base mb-2">{section.title}</Text>
             {section.body.map((paragraph) => (
-              <Text key={paragraph} className="text-slate-600 text-[13px] leading-5 mb-2">
+              <Text key={paragraph} className="text-slate-600 dark:text-slate-300 text-[13px] leading-5 mb-2">
                 {paragraph}
               </Text>
             ))}

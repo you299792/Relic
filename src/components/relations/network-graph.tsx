@@ -5,6 +5,7 @@ import { ItemCategory } from '../../types/models';
 import { arrangeNodes, RelationGraph } from '../../utils/graph';
 import { fitPoints } from '../../utils/viewport';
 import type { SavedPositions } from '../../hooks/useGraphPositions';
+import { usePalette } from '../../hooks/usePalette';
 
 export const CATEGORY_COLORS: Record<ItemCategory, string> = {
   link: '#6366F1',
@@ -35,6 +36,7 @@ interface NetworkGraphProps {
  * the full screen graph and shrunk to fit.
  */
 export function NetworkGraph({ graph, height, saved }: NetworkGraphProps) {
+  const colors = usePalette();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -70,7 +72,7 @@ export function NetworkGraph({ graph, height, saved }: NetworkGraphProps) {
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                stroke="#CBD5E1"
+                stroke={colors.outlineStrong}
                 strokeWidth={1.5}
               />
             );
@@ -84,7 +86,7 @@ export function NetworkGraph({ graph, height, saved }: NetworkGraphProps) {
                 cy={y}
                 r={radiusFor(degree)}
                 fill={CATEGORY_COLORS[item.category]}
-                stroke="#FFFFFF"
+                stroke={colors.card}
                 strokeWidth={2}
               />
             );
@@ -99,7 +101,7 @@ export function NetworkGraph({ graph, height, saved }: NetworkGraphProps) {
                 y={y + radiusFor(degree) + 12}
                 fontSize={10}
                 fontWeight="600"
-                fill="#475569"
+                fill={colors.textMedium}
                 // Anchor inward near the sides so long titles aren't cut off
                 textAnchor={x < width * 0.22 ? 'start' : x > width * 0.78 ? 'end' : 'middle'}
               >

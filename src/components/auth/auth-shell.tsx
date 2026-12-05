@@ -3,6 +3,7 @@ import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpaci
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { usePalette } from '../../hooks/usePalette';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -22,21 +23,22 @@ interface AuthShellProps {
 }
 
 export function AuthShell({ title, subtitle, children, onBack, footer }: AuthShellProps) {
+  const colors = usePalette();
   const router = useRouter();
   const goBack = onBack ?? (() => router.replace('/menu'));
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top', 'bottom']}>
       <View className="px-5 pt-3 pb-2">
         <TouchableOpacity
           onPress={goBack}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Back"
-          className="bg-white w-11 h-11 rounded-full items-center justify-center"
+          className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
           style={softShadow}
         >
-          <ArrowLeft size={20} color="#1E293B" />
+          <ArrowLeft size={20} color={colors.iconStrong} />
         </TouchableOpacity>
       </View>
 
@@ -56,8 +58,8 @@ export function AuthShell({ title, subtitle, children, onBack, footer }: AuthShe
             resizeMode="contain"
             accessibilityLabel="Relic"
           />
-          <Text className="text-slate-900 text-3xl font-extrabold tracking-tight">{title}</Text>
-          <Text className="text-slate-500 text-sm mt-1.5 mb-7 font-medium leading-5">{subtitle}</Text>
+          <Text className="text-slate-900 dark:text-slate-50 text-3xl font-extrabold tracking-tight">{title}</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-sm mt-1.5 mb-7 font-medium leading-5">{subtitle}</Text>
 
           {children}
 
@@ -110,9 +112,9 @@ export function ContinueWithoutAccount() {
         hitSlop={8}
         accessibilityRole="button"
       >
-        <Text className="text-slate-500 text-sm font-semibold">Continue without an account</Text>
+        <Text className="text-slate-500 dark:text-slate-400 text-sm font-semibold">Continue without an account</Text>
       </TouchableOpacity>
-      <Text className="text-slate-400 text-xs mt-1.5 text-center px-6">
+      <Text className="text-slate-400 dark:text-slate-500 text-xs mt-1.5 text-center px-6">
         Your items stay on this device. You can connect an account any time from Menu.
       </Text>
     </View>
@@ -122,8 +124,8 @@ export function ContinueWithoutAccount() {
 export function Notice({ tone, children }: { tone: 'error' | 'info'; children: string }) {
   const isError = tone === 'error';
   return (
-    <View className={`rounded-2xl px-4 py-3 mb-4 ${isError ? 'bg-red-50' : 'bg-indigo-50'}`}>
-      <Text className={`text-[13px] font-medium ${isError ? 'text-red-600' : 'text-indigo-700'}`}>
+    <View className={`rounded-2xl px-4 py-3 mb-4 ${isError ? 'bg-red-50 dark:bg-red-950' : 'bg-indigo-50 dark:bg-indigo-950'}`}>
+      <Text className={`text-[13px] font-medium ${isError ? 'text-red-600' : 'text-indigo-700 dark:text-indigo-300'}`}>
         {children}
       </Text>
     </View>

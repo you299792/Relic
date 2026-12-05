@@ -39,6 +39,7 @@ import { itemRoute } from '../../utils/nav';
 import { formatSavedAt } from '../../utils/date';
 import { DocumentViewer } from '../../components/items/document-viewer';
 import { fileSyncSupported, openLocalFile, openOnAndroid } from '../../services/fileSystem';
+import { usePalette } from '../../hooks/usePalette';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -49,6 +50,7 @@ const softShadow = {
 };
 
 export default function ItemDetailScreen() {
+  const colors = usePalette();
   const { id, edit, from, trail } = useLocalSearchParams<{
     id: string;
     edit?: string;
@@ -94,23 +96,23 @@ export default function ItemDetailScreen() {
 
   if (!item) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+      <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
         <View className="flex-row items-center px-5 pt-3 pb-4">
           <TouchableOpacity
             onPress={() => router.replace(backHref)}
             activeOpacity={0.7}
-            className="bg-white w-11 h-11 rounded-full items-center justify-center"
+            className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
             style={softShadow}
           >
-            <ArrowLeft size={20} color="#1E293B" />
+            <ArrowLeft size={20} color={colors.iconStrong} />
           </TouchableOpacity>
         </View>
         <View className="flex-1 items-center justify-center px-10 -mt-20">
-          <View className="bg-white p-6 rounded-full mb-6" style={softShadow}>
-            <FileText color="#CBD5E1" size={40} />
+          <View className="bg-white dark:bg-slate-900 p-6 rounded-full mb-6" style={softShadow}>
+            <FileText color={colors.outlineStrong} size={40} />
           </View>
-          <Text className="text-slate-800 text-lg font-bold mb-2">Item not found</Text>
-          <Text className="text-slate-500 text-sm text-center">
+          <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold mb-2">Item not found</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-sm text-center">
             This item could not be found or may have been removed.
           </Text>
         </View>
@@ -211,19 +213,19 @@ export default function ItemDetailScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       {/* --- HEADER --- */}
       <View className="flex-row items-center justify-between px-5 pt-3 pb-4">
         <TouchableOpacity
           onPress={() => router.replace(backHref)}
           activeOpacity={0.7}
-          className="bg-white w-11 h-11 rounded-full items-center justify-center"
+          className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
           style={softShadow}
         >
-          <ArrowLeft size={20} color="#1E293B" />
+          <ArrowLeft size={20} color={colors.iconStrong} />
         </TouchableOpacity>
 
-        <Text className="text-slate-500 text-xs font-extrabold uppercase tracking-widest">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-extrabold uppercase tracking-widest">
           {typeLabel}
         </Text>
 
@@ -232,7 +234,7 @@ export default function ItemDetailScreen() {
             <TouchableOpacity
               onPress={() => setIsEditing(false)}
               activeOpacity={0.7}
-              className="bg-white w-11 h-11 rounded-full items-center justify-center"
+              className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
               style={softShadow}
             >
               <X size={18} color="#64748B" />
@@ -250,9 +252,9 @@ export default function ItemDetailScreen() {
             title={item.title}
             onEdit={startEditing}
             onDelete={handleDelete}
-            className="bg-white w-11 h-11 rounded-full items-center justify-center"
+            className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
             style={softShadow}
-            iconColor="#1E293B"
+            iconColor={colors.iconStrong}
           />
         )}
       </View>
@@ -282,7 +284,7 @@ export default function ItemDetailScreen() {
           </TouchableOpacity>
         ) : (
           <View
-            className="w-full h-28 rounded-[24px] bg-indigo-50 items-center justify-center mb-5"
+            className="w-full h-28 rounded-[24px] bg-indigo-50 dark:bg-indigo-950 items-center justify-center mb-5"
           >
             <TypeIcon color="#6366F1" size={32} />
           </View>
@@ -294,18 +296,18 @@ export default function ItemDetailScreen() {
             onPress={handleOpenFile}
             activeOpacity={0.85}
             accessibilityRole="button"
-            className="flex-row items-center bg-white rounded-2xl p-4 mb-5"
+            className="flex-row items-center bg-white dark:bg-slate-900 rounded-2xl p-4 mb-5"
             style={softShadow}
           >
-            <View className="bg-indigo-50 p-3 rounded-xl mr-3">
+            <View className="bg-indigo-50 dark:bg-indigo-950 p-3 rounded-xl mr-3">
               <FileText color="#4F46E5" size={22} />
             </View>
             <View className="flex-1">
-              <Text className="text-slate-800 font-semibold text-[15px]" numberOfLines={1}>
+              <Text className="text-slate-800 dark:text-slate-100 font-semibold text-[15px]" numberOfLines={1}>
                 {item.fileName ?? item.title}
               </Text>
               {item.fileSize ? (
-                <Text className="text-slate-500 text-xs mt-0.5">{item.fileSize}</Text>
+                <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{item.fileSize}</Text>
               ) : null}
             </View>
             <View className="flex-row items-center gap-1 bg-indigo-600 px-3 py-2 rounded-xl">
@@ -328,16 +330,16 @@ export default function ItemDetailScreen() {
 
         {/* --- SOURCE & DATE --- */}
         <View className="flex-row items-center justify-between mb-3">
-          <View className="flex-row items-center gap-1.5 bg-indigo-50 self-start px-2.5 py-1.5 rounded-lg">
+          <View className="flex-row items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950 self-start px-2.5 py-1.5 rounded-lg">
             <TypeIcon size={12} color="#6366F1" />
-            <Text className="text-indigo-700 text-[11px] font-bold uppercase tracking-wide" numberOfLines={1}>
+            <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold uppercase tracking-wide" numberOfLines={1}>
               {item.source || item.category}
             </Text>
           </View>
 
           <View className="flex-row items-center gap-1">
             <Calendar size={12} color="#94A3B8" />
-            <Text className="text-slate-400 text-xs font-medium">{formatSavedAt(item.createdAt, item.savedAt || 'Saved')}</Text>
+            <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">{formatSavedAt(item.createdAt, item.savedAt || 'Saved')}</Text>
           </View>
         </View>
 
@@ -350,17 +352,17 @@ export default function ItemDetailScreen() {
 
         {isEditing && (
           <>
-            <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">TITLE</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">TITLE</Text>
             <TextInput
               value={titleDraft}
               onChangeText={setTitleDraft}
               placeholder="Title"
               placeholderTextColor="#94A3B8"
-              className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 font-medium mb-4"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 dark:text-slate-100 font-medium mb-4"
             />
             {item.category === 'link' && (
               <>
-                <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">URL</Text>
+                <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">URL</Text>
                 <TextInput
                   value={urlDraft}
                   onChangeText={setUrlDraft}
@@ -369,11 +371,11 @@ export default function ItemDetailScreen() {
                   keyboardType="url"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 font-medium mb-4"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 dark:text-slate-100 font-medium mb-4"
                 />
               </>
             )}
-            <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">NOTES</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">NOTES</Text>
             <TextInput
               value={noteDraft}
               onChangeText={setNoteDraft}
@@ -381,9 +383,9 @@ export default function ItemDetailScreen() {
               placeholderTextColor="#94A3B8"
               multiline
               textAlignVertical="top"
-              className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 font-medium mb-4 min-h-[120px]"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 dark:text-slate-100 font-medium mb-4 min-h-[120px]"
             />
-            <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
+            <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">
               TAGS (COMMA SEPARATED)
             </Text>
             <TextInput
@@ -392,14 +394,14 @@ export default function ItemDetailScreen() {
               placeholder="e.g. design, reading"
               placeholderTextColor="#94A3B8"
               autoCapitalize="none"
-              className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 font-medium mb-4"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-[15px] text-slate-800 dark:text-slate-100 font-medium mb-4"
             />
           </>
         )}
 
         {/* --- TITLE --- */}
         {!isEditing && (
-        <Text className="text-slate-900 text-2xl font-extrabold leading-tight mb-4">
+        <Text className="text-slate-900 dark:text-slate-50 text-2xl font-extrabold leading-tight mb-4">
           {item.title}
         </Text>
         )}
@@ -409,10 +411,10 @@ export default function ItemDetailScreen() {
           <TouchableOpacity
             onPress={handleOpenUrl}
             activeOpacity={0.8}
-            className="flex-row items-center gap-2 bg-indigo-50 p-3.5 rounded-2xl mb-4"
+            className="flex-row items-center gap-2 bg-indigo-50 dark:bg-indigo-950 p-3.5 rounded-2xl mb-4"
           >
             <ExternalLink size={16} color="#4F46E5" />
-            <Text className="text-indigo-700 text-[13px] font-semibold flex-1" numberOfLines={1}>
+            <Text className="text-indigo-700 dark:text-indigo-300 text-[13px] font-semibold flex-1" numberOfLines={1}>
               {item.url}
             </Text>
           </TouchableOpacity>
@@ -421,18 +423,18 @@ export default function ItemDetailScreen() {
         {/* --- FILE METADATA --- */}
         {item.category === 'file' && (
           <View
-            className="flex-row items-center gap-3 bg-white p-4 rounded-[18px] mb-4"
+            className="flex-row items-center gap-3 bg-white dark:bg-slate-900 p-4 rounded-[18px] mb-4"
             style={softShadow}
           >
-            <View className="bg-indigo-50 p-2.5 rounded-xl">
+            <View className="bg-indigo-50 dark:bg-indigo-950 p-2.5 rounded-xl">
               <HardDrive size={20} color="#6366F1" />
             </View>
             <View className="flex-1">
-              <Text className="text-slate-800 text-sm font-bold" numberOfLines={1}>
+              <Text className="text-slate-800 dark:text-slate-100 text-sm font-bold" numberOfLines={1}>
                 {item.fileName || 'Attached file'}
               </Text>
               {item.mimeType && (
-                <Text className="text-slate-400 text-xs mt-0.5">{item.mimeType}</Text>
+                <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">{item.mimeType}</Text>
               )}
             </View>
           </View>
@@ -441,30 +443,30 @@ export default function ItemDetailScreen() {
         {/* --- NOTE / CONTENT --- */}
         {!isEditing && item.note && (
           <View
-            className="bg-white p-5 rounded-[20px] mb-4 border border-slate-100"
+            className="bg-white dark:bg-slate-900 p-5 rounded-[20px] mb-4 border border-slate-100 dark:border-slate-800"
             style={softShadow}
           >
-            <Text className="text-slate-400 text-[10px] font-extrabold tracking-widest mb-2.5">
+            <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-extrabold tracking-widest mb-2.5">
               NOTES
             </Text>
-            <Text className="text-slate-700 text-[15px] leading-relaxed">{item.note}</Text>
+            <Text className="text-slate-700 dark:text-slate-200 text-[15px] leading-relaxed">{item.note}</Text>
           </View>
         )}
 
         {/* --- TAGS --- */}
         {!isEditing && item.tags && item.tags.length > 0 && (
           <View className="mt-1">
-            <Text className="text-slate-500 text-[11px] font-extrabold tracking-widest mb-2.5">
+            <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-extrabold tracking-widest mb-2.5">
               TAGS
             </Text>
             <View className="flex-row flex-wrap gap-2">
               {item.tags.map((tag, idx) => (
                 <View
                   key={idx}
-                  className="flex-row items-center gap-1 bg-indigo-50 px-3 py-1.5 rounded-lg"
+                  className="flex-row items-center gap-1 bg-indigo-50 dark:bg-indigo-950 px-3 py-1.5 rounded-lg"
                 >
                   <TagIcon size={12} color="#6366F1" />
-                  <Text className="text-indigo-700 text-xs font-semibold">#{tag}</Text>
+                  <Text className="text-indigo-700 dark:text-indigo-300 text-xs font-semibold">#{tag}</Text>
                 </View>
               ))}
             </View>
@@ -516,7 +518,7 @@ export default function ItemDetailScreen() {
               <TouchableOpacity
                 onPress={() => setImageViewerVisible(false)}
                 activeOpacity={0.7}
-                className="bg-white/15 w-11 h-11 rounded-full items-center justify-center mr-5 mt-3"
+                className="bg-white/15 dark:bg-slate-900/15 w-11 h-11 rounded-full items-center justify-center mr-5 mt-3"
               >
                 <X size={20} color="#FFFFFF" />
               </TouchableOpacity>

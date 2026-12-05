@@ -73,7 +73,7 @@ export function SocialButtons({ verb, onError }: SocialButtonsProps) {
     <View className="mt-6">
       <View className="flex-row items-center mb-4">
         <View className="flex-1 h-px bg-slate-200" />
-        <Text className="text-slate-400 text-xs font-semibold mx-3">or continue with</Text>
+        <Text className="text-slate-400 dark:text-slate-500 text-xs font-semibold mx-3">or continue with</Text>
         <View className="flex-1 h-px bg-slate-200" />
       </View>
 
@@ -87,19 +87,19 @@ export function SocialButtons({ verb, onError }: SocialButtonsProps) {
             accessibilityRole="button"
             accessibilityLabel={comingSoon ? `${verb} with ${name}, coming soon` : `${verb} with ${name}`}
             accessibilityState={{ disabled: busy || !!comingSoon }}
-            className={`flex-row items-center justify-center bg-white border border-slate-200 py-3.5 rounded-2xl ${
+            className={`flex-row items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-3.5 rounded-2xl ${
               busy || comingSoon ? 'opacity-60' : ''
             }`}
           >
             <View className="w-7 items-center justify-center">
               <Mark />
             </View>
-            <Text className="text-slate-700 text-[15px] font-semibold ml-2">
+            <Text className="text-slate-700 dark:text-slate-200 text-[15px] font-semibold ml-2">
               {verb} with {name}
             </Text>
             {comingSoon && (
-              <View className="bg-slate-100 rounded-full px-2 py-0.5 ml-2">
-                <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-wide">Soon</Text>
+              <View className="bg-slate-100 dark:bg-slate-800 rounded-full px-2 py-0.5 ml-2">
+                <Text className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wide">Soon</Text>
               </View>
             )}
           </TouchableOpacity>

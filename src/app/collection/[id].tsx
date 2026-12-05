@@ -43,8 +43,8 @@ export default function CollectionScreen() {
 
   if (!collection) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F4F6F9] items-center justify-center px-8">
-        <Text className="text-slate-800 text-lg font-bold mb-2">
+      <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950 items-center justify-center px-8">
+        <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold mb-2">
           {loading ? 'Loading…' : 'Folder not found'}
         </Text>
         <TouchableOpacity
@@ -98,7 +98,7 @@ export default function CollectionScreen() {
         headerRight={
             <TouchableOpacity
               onPress={() => setDeleteVisible(true)}
-              className="bg-white p-3 rounded-full"
+              className="bg-white dark:bg-slate-900 p-3 rounded-full"
               style={softShadow}
               accessibilityLabel="Delete folder"
             >
@@ -113,8 +113,8 @@ export default function CollectionScreen() {
         onRequestClose={() => setAddMenuVisible(false)}
       >
         <Pressable className="flex-1 bg-black/40 justify-end" onPress={() => setAddMenuVisible(false)}>
-          <Pressable className="bg-white rounded-t-[28px] px-5 pt-5 pb-9" onPress={(e) => e.stopPropagation()}>
-            <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">
+          <Pressable className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9" onPress={(e) => e.stopPropagation()}>
+            <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
               ADD TO {collection.name.toUpperCase()}
             </Text>
             {ADD_OPTIONS.map((opt) => {
@@ -135,10 +135,10 @@ export default function CollectionScreen() {
                       );
                   }}
                 >
-                  <View className="bg-indigo-50 p-3 rounded-xl mr-4">
+                  <View className="bg-indigo-50 dark:bg-indigo-950 p-3 rounded-xl mr-4">
                     <Icon color="#4F46E5" size={20} />
                   </View>
-                  <Text className="text-slate-800 text-base font-semibold">{opt.label}</Text>
+                  <Text className="text-slate-800 dark:text-slate-100 text-base font-semibold">{opt.label}</Text>
                 </TouchableOpacity>
               );
             })}

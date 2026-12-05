@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -21,6 +21,8 @@ import {
   X,
   RefreshCw,
 } from 'lucide-react-native';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 export interface SelectedFileInfo {
   uri: string;
@@ -43,6 +45,8 @@ function formatBytes(bytes?: number | null): string {
 }
 
 export function FilePicker({ file, onFileSelected }: FilePickerProps) {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [loading, setLoading] = useState(false);
 
   const handlePickDocument = async () => {
@@ -218,7 +222,8 @@ export function FilePicker({ file, onFileSelected }: FilePickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   container: {
     marginBottom: 20,
   },
@@ -248,8 +253,8 @@ const styles = StyleSheet.create({
     flex: 1,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
+    borderColor: c.outlineStrong,
+    backgroundColor: c.fillSoft,
     borderRadius: 20,
     paddingVertical: 18,
     paddingHorizontal: 12,
@@ -268,7 +273,7 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1E293B',
+    color: c.text,
     marginBottom: 2,
     textAlign: 'center',
   },
@@ -280,11 +285,11 @@ const styles = StyleSheet.create({
   fileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.outline,
     shadowColor: '#64748B',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
@@ -296,7 +301,7 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
   },
   thumbnailPreview: {
     width: '100%',
@@ -318,7 +323,7 @@ const styles = StyleSheet.create({
   fileName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1E293B',
+    color: c.text,
     marginBottom: 4,
   },
   metaRow: {
@@ -332,7 +337,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   badge: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -340,7 +345,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#475569',
+    color: c.textMedium,
   },
   actionButtons: {
     flexDirection: 'row',
@@ -351,7 +356,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },

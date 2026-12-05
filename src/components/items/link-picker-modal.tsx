@@ -56,11 +56,11 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <Pressable className="flex-1 bg-black/40 justify-end" onPress={onClose}>
         <Pressable
-          className="bg-white rounded-t-[28px] px-5 pt-5 pb-9 h-[75%]"
+          className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9 h-[75%]"
           onPress={(e) => e.stopPropagation()}
         >
           <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest">
+            <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest">
               ADD RELATED ITEM
             </Text>
             <TouchableOpacity onPress={onClose} accessibilityLabel="Close" className="p-1.5">
@@ -68,7 +68,7 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
             </TouchableOpacity>
           </View>
 
-          <View className="flex-row items-center gap-2.5 bg-slate-100 rounded-2xl px-4 mb-3">
+          <View className="flex-row items-center gap-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 mb-3">
             <SearchIcon size={16} color="#64748B" />
             <TextInput
               value={query}
@@ -77,7 +77,7 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
               placeholderTextColor="#94A3B8"
               autoCapitalize="none"
               autoCorrect={false}
-              className="flex-1 py-3.5 text-[15px] text-slate-800"
+              className="flex-1 py-3.5 text-[15px] text-slate-800 dark:text-slate-100"
             />
           </View>
 
@@ -87,7 +87,7 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
-              <Text className="text-slate-500 text-sm text-center mt-8">
+              <Text className="text-slate-500 dark:text-slate-400 text-sm text-center mt-8">
                 {needle ? 'No matching items.' : 'There are no other items to link.'}
               </Text>
             }
@@ -99,16 +99,16 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
                   onPress={() => onSelect(candidate)}
                   activeOpacity={0.7}
                   accessibilityRole="button"
-                  className="flex-row items-center gap-3 py-3 border-b border-slate-100"
+                  className="flex-row items-center gap-3 py-3 border-b border-slate-100 dark:border-slate-800"
                 >
-                  <View className="bg-indigo-50 p-2.5 rounded-xl">
+                  <View className="bg-indigo-50 dark:bg-indigo-950 p-2.5 rounded-xl">
                     <Icon size={18} color="#6366F1" />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-slate-800 text-sm font-bold" numberOfLines={1}>
+                    <Text className="text-slate-800 dark:text-slate-100 text-sm font-bold" numberOfLines={1}>
                       {candidate.title}
                     </Text>
-                    <Text className="text-slate-400 text-xs mt-0.5" numberOfLines={1}>
+                    <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5" numberOfLines={1}>
                       {shared.length > 0
                         ? shared.map((t) => `#${t}`).join(' ')
                         : candidate.source || label}
