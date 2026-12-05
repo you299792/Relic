@@ -33,7 +33,6 @@ import {
   Info,
   Shield,
   ChevronRight,
-  HardDrive,
   Cloud,
   CloudOff,
   LogOut,
@@ -282,12 +281,6 @@ export default function MenuScreen() {
               }}
             />
           )}
-          <MenuItem 
-            icon={HardDrive} 
-            title="Clear Cache" 
-            subtitle="Free up local image storage"
-            color="#F59E0B" // Amber
-          />
         </View>
 
         {/* --- SECTION 2: APP PREFERENCES --- */}
