@@ -51,9 +51,9 @@ export default function LoginScreen() {
       footer={
         <>
           <View className="flex-row justify-center mt-6">
-            <Text className="text-slate-500 text-sm">New to Relic? </Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm">New to Relic? </Text>
             <TouchableOpacity onPress={() => router.replace('/register')} hitSlop={8}>
-              <Text className="text-indigo-600 text-sm font-bold">Create account</Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-bold">Create account</Text>
             </TouchableOpacity>
           </View>
           <ContinueWithoutAccount />
@@ -88,7 +88,7 @@ export default function LoginScreen() {
         className="self-end mb-6 -mt-1"
         hitSlop={8}
       >
-        <Text className="text-indigo-600 text-sm font-semibold">Forgot password?</Text>
+        <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-semibold">Forgot password?</Text>
       </TouchableOpacity>
 
       <PrimaryButton label="Sign in" onPress={submit} loading={busy} />

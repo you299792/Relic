@@ -5,10 +5,12 @@ import { InfoScreen, softShadow } from '../components/ui/info-screen';
 import { useItems } from '../hooks/useItems';
 import { deleteTag, normalizeTag, renameTag } from '../services/tags';
 import { confirmDestructive } from '../utils/confirm';
+import { usePalette } from '../hooks/usePalette';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 export default function TagsScreen() {
+  const colors = usePalette();
   const { items } = useItems();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -58,20 +60,20 @@ export default function TagsScreen() {
     >
       {tags.length === 0 ? (
         <View className="items-center justify-center px-10 mt-24">
-          <View className="bg-white p-6 rounded-full mb-5" style={softShadow}>
-            <TagIcon color="#CBD5E1" size={36} />
+          <View className="bg-white dark:bg-slate-900 p-6 rounded-full mb-5" style={softShadow}>
+            <TagIcon color={colors.outlineStrong} size={36} />
           </View>
-          <Text className="text-slate-800 text-base font-bold mb-1">No tags yet</Text>
-          <Text className="text-slate-500 text-xs text-center">
+          <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">No tags yet</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">
             Tags you add to items show up here, where you can rename or delete them.
           </Text>
         </View>
       ) : (
-        <View className="bg-white rounded-[24px] overflow-hidden" style={softShadow}>
+        <View className="bg-white dark:bg-slate-900 rounded-[24px] overflow-hidden" style={softShadow}>
           {tags.map(([tag, count], index) => (
             <View
               key={tag}
-              className={`flex-row items-center py-3.5 px-5 gap-3 ${index === tags.length - 1 ? '' : 'border-b border-slate-100'}`}
+              className={`flex-row items-center py-3.5 px-5 gap-3 ${index === tags.length - 1 ? '' : 'border-b border-slate-100 dark:border-slate-800'}`}
             >
               {editing === tag ? (
                 <>
@@ -84,7 +86,7 @@ export default function TagsScreen() {
                     returnKeyType="done"
                     onSubmitEditing={() => void saveEdit(tag)}
                     accessibilityLabel={`New name for ${tag}`}
-                    className="flex-1 bg-slate-50 rounded-xl px-3 py-2 text-slate-800 text-[15px]"
+                    className="flex-1 bg-slate-50 dark:bg-slate-800 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 text-[15px]"
                   />
                   <TouchableOpacity
                     onPress={() => void saveEdit(tag)}
@@ -106,10 +108,10 @@ export default function TagsScreen() {
               ) : (
                 <>
                   <View className="flex-1">
-                    <Text className="text-slate-800 font-semibold text-[15px]" numberOfLines={1}>
+                    <Text className="text-slate-800 dark:text-slate-100 font-semibold text-[15px]" numberOfLines={1}>
                       #{tag}
                     </Text>
-                    <Text className="text-slate-400 text-xs mt-0.5">{plural(count, 'item')}</Text>
+                    <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">{plural(count, 'item')}</Text>
                   </View>
                   <TouchableOpacity
                     onPress={() => startEdit(tag)}

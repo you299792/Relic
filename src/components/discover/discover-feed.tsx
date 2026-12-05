@@ -10,6 +10,7 @@ import {
   NativeSyntheticEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import {
   Bookmark,
@@ -40,6 +41,7 @@ import {
   nextBatch,
   pickBatch,
 } from '../../services/discover';
+import { usePalette } from '../../hooks/usePalette';
 import { CategoryPickerButton } from './category-picker-button';
 import { ArticleSkeletonList } from './article-skeleton';
 
@@ -84,6 +86,7 @@ function runPreviewJob<T>(job: () => Promise<T>): Promise<T> {
 }
 
 function FeedImage({ uri, pending }: { uri: string | null; pending: boolean }) {
+  const colors = usePalette();
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showImage = !!uri && failedUri !== uri;
 
@@ -91,7 +94,7 @@ function FeedImage({ uri, pending }: { uri: string | null; pending: boolean }) {
     return (
       <Image
         source={{ uri }}
-        style={{ width: '100%', height: 208, backgroundColor: '#E2E8F0' }}
+        style={{ width: '100%', height: 208, backgroundColor: colors.skeleton }}
         contentFit="cover"
         transition={150}
         recyclingKey={uri}
@@ -145,27 +148,27 @@ const ArticleCard = memo(function ArticleCard({ article, saved, saving, onToggle
     <TouchableOpacity
       onPress={() => confirmOpenLink(article.url, article.title)}
       activeOpacity={0.9}
-      className="bg-white rounded-[24px] mb-5 overflow-hidden"
+      className="bg-white dark:bg-slate-900 rounded-[24px] mb-5 overflow-hidden"
       style={softShadow}
     >
       <FeedImage uri={image} pending={canPreview && !previewDone && !image} />
       <View className="px-4 pt-4 pb-3">
-        <Text className="text-slate-900 text-lg font-bold leading-snug mb-2" numberOfLines={3}>
+        <Text className="text-slate-900 dark:text-slate-50 text-lg font-bold leading-snug mb-2" numberOfLines={3}>
           {article.title}
         </Text>
         {article.summary ? (
-          <Text className="text-slate-500 text-xs leading-relaxed mb-3" numberOfLines={2}>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed mb-3" numberOfLines={2}>
             {article.summary}
           </Text>
         ) : null}
         <View className="flex-row items-center">
           <View className="w-6 h-6 rounded-full bg-indigo-100 items-center justify-center mr-2">
-            <Text className="text-indigo-600 text-[11px] font-extrabold">{article.source.charAt(0).toUpperCase()}</Text>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-extrabold">{article.source.charAt(0).toUpperCase()}</Text>
           </View>
-          <Text className="text-slate-600 text-xs font-semibold flex-shrink" numberOfLines={1}>
+          <Text className="text-slate-600 dark:text-slate-300 text-xs font-semibold flex-shrink" numberOfLines={1}>
             {article.source}
           </Text>
-          {age ? <Text className="text-slate-400 text-xs ml-1.5">{`· ${age}`}</Text> : null}
+          {age ? <Text className="text-slate-400 dark:text-slate-500 text-xs ml-1.5">{`· ${age}`}</Text> : null}
           <View className="flex-1" />
           <TouchableOpacity
             onPress={() => onToggleSave(article, image)}
@@ -217,6 +220,8 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [done, setDone] = useState(false);
   const [showTop, setShowTop] = useState(false);
+  // The tab bar is lifted above the phone's navigation bar, so the button rises with it
+  const bottomInset = useSafeAreaInsets().bottom;
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
   /** True while the first load or a refresh is in progress. */
   const [refreshing, setRefreshing] = useState(true);
@@ -473,19 +478,19 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       <View className="flex-row items-center justify-between mb-1">
         <View className="flex-row items-center gap-2">
           <Sparkles color="#6366F1" size={20} />
-          <Text className="text-slate-800 text-lg font-bold">{heading}</Text>
+          <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold">{heading}</Text>
         </View>
         <TouchableOpacity
           onPress={refresh}
           hitSlop={8}
-          className="bg-white w-9 h-9 rounded-full items-center justify-center"
+          className="bg-white dark:bg-slate-900 w-9 h-9 rounded-full items-center justify-center"
           style={softShadow}
           accessibilityLabel="Refresh feed"
         >
           <RefreshCw color="#64748B" size={16} />
         </TouchableOpacity>
       </View>
-      <Text className="text-slate-500 text-xs mb-4">{subheading}</Text>
+      <Text className="text-slate-500 dark:text-slate-400 text-xs mb-4">{subheading}</Text>
 
       {!trimmedQuery && <CategoryPickerButton selected={category} onSelect={setCategory} />}
     </View>
@@ -494,20 +499,20 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
   const listEmpty = showSkeleton ? (
     <ArticleSkeletonList />
   ) : failed ? (
-    <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
-      <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center mb-3">
+    <View className="bg-white dark:bg-slate-900 rounded-3xl p-8 items-center" style={softShadow}>
+      <View className="w-14 h-14 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mb-3">
         <WifiOff color="#94A3B8" size={24} />
       </View>
-      <Text className="text-slate-800 text-base font-bold mb-1">{"You're offline"}</Text>
-      <Text className="text-slate-500 text-xs text-center mb-4">Connect to the internet to see articles from the web.</Text>
+      <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">{"You're offline"}</Text>
+      <Text className="text-slate-500 dark:text-slate-400 text-xs text-center mb-4">Connect to the internet to see articles from the web.</Text>
       <TouchableOpacity onPress={refresh} className="bg-indigo-600 px-5 py-2.5 rounded-full">
         <Text className="text-white text-sm font-semibold">Try again</Text>
       </TouchableOpacity>
     </View>
   ) : (
-    <View className="bg-white rounded-3xl p-8 items-center" style={softShadow}>
-      <Text className="text-slate-800 text-base font-bold mb-1">No articles found</Text>
-      <Text className="text-slate-500 text-xs text-center">Try another category or search term.</Text>
+    <View className="bg-white dark:bg-slate-900 rounded-3xl p-8 items-center" style={softShadow}>
+      <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">No articles found</Text>
+      <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">Try another category or search term.</Text>
     </View>
   );
 
@@ -518,9 +523,9 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
       </View>
     ) : done ? (
       <View className="items-center py-6">
-        <Text className="text-slate-400 text-xs mb-3">{"You're all caught up"}</Text>
-        <TouchableOpacity onPress={refresh} className="bg-indigo-50 px-5 py-2.5 rounded-full">
-          <Text className="text-indigo-600 text-xs font-semibold">Check for new articles</Text>
+        <Text className="text-slate-400 dark:text-slate-500 text-xs mb-3">{"You're all caught up"}</Text>
+        <TouchableOpacity onPress={refresh} className="bg-indigo-50 dark:bg-indigo-950 px-5 py-2.5 rounded-full">
+          <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold">Check for new articles</Text>
         </TouchableOpacity>
       </View>
     ) : undefined;
@@ -554,13 +559,13 @@ export function DiscoverFeed({ query, header }: DiscoverFeedProps) {
         removeClippedSubviews
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 + bottomInset }}
       />
       {showTop && (
         <Animated.View
           pointerEvents="box-none"
           className="absolute left-0 right-0 items-center"
-          style={[{ bottom: BACK_TO_TOP_BOTTOM }, backToTopStyle]}
+          style={[{ bottom: BACK_TO_TOP_BOTTOM + bottomInset }, backToTopStyle]}
         >
           <TouchableOpacity
             onPress={scrollToTop}

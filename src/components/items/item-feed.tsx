@@ -41,6 +41,7 @@ import { useCollections } from '../../hooks/useCollections';
 import { useItems } from '../../hooks/useItems';
 import { useItemLinks } from '../../hooks/useItemLinks';
 import { useSync } from '../../hooks/useSync';
+import { usePalette } from '../../hooks/usePalette';
 
 const isVideoItem = (item: RelicItem) =>
   !!item.fileUri && (item.type === 'video' || !!item.mimeType?.startsWith('video'));
@@ -210,6 +211,7 @@ export function ItemFeed({
 
   // Any item whose file or thumbnail is in the cloud but still downloading to this device while a sync runs
   const { syncing } = useSync();
+  const colors = usePalette();
   const isDownloading = (item: RelicItem) =>
     syncing &&
     ((!!item.filePath && !item.fileUri) || (!!item.thumbnailPath && !item.image));
@@ -250,7 +252,7 @@ export function ItemFeed({
 
   // Shared shadow style for soft depth
   const softShadow = {
-    shadowColor: '#64748B',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 20,
@@ -282,7 +284,7 @@ export function ItemFeed({
       key={item.id} 
       onPress={() => router.push(withFrom(`/item/${item.id}`, pathname))}
       activeOpacity={0.9}
-      className="bg-white rounded-[24px] mb-4 overflow-hidden"
+      className="bg-white dark:bg-slate-900 rounded-[24px] mb-4 overflow-hidden"
       style={softShadow}
     >
       <MediaSlot syncing={syncing} downloading={isDownloading(item)} height={mediaHeight(item, 192)}>
@@ -297,10 +299,10 @@ export function ItemFeed({
       </MediaSlot>
       <View className="p-4">
         <View className="flex-row items-center gap-1.5 mb-2.5">
-          <View className="bg-indigo-50 p-1.5 rounded-lg">
+          <View className="bg-indigo-50 dark:bg-indigo-950 p-1.5 rounded-lg">
             {renderItemIcon(item, 12)}
           </View>
-          <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-widest flex-1" numberOfLines={1}>
+          <Text className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-widest flex-1" numberOfLines={1}>
             {item.source || item.category}
           </Text>
           <ItemMenu
@@ -310,19 +312,19 @@ export function ItemFeed({
             className="w-7 h-7 rounded-full items-center justify-center"
           />
         </View>
-        <Text className="text-slate-800 text-base font-bold mb-2 leading-snug" numberOfLines={2}>
+        <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-2 leading-snug" numberOfLines={2}>
           {item.title}
         </Text>
         {item.note ? (
-          <Text className="text-slate-500 text-xs leading-relaxed mb-3" numberOfLines={3}>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed mb-3" numberOfLines={3}>
             {`"${item.note}"`}
           </Text>
         ) : null}
         <View className="flex-row flex-wrap items-center gap-1.5">
           <FolderBadge folder={folderLabel(item)} />
           {item.tags && item.tags.length > 0 && (
-            <View className="bg-slate-100 px-2 py-1 rounded-md">
-              <Text className="text-slate-600 text-[10px] font-semibold tracking-wide">#{item.tags[0]}</Text>
+            <View className="bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md">
+              <Text className="text-slate-600 dark:text-slate-300 text-[10px] font-semibold tracking-wide">#{item.tags[0]}</Text>
             </View>
           )}
           <RelationBadge count={relationCount(item.id)} />
@@ -337,7 +339,7 @@ export function ItemFeed({
       key={item.id} 
       onPress={() => router.push(withFrom(`/item/${item.id}`, pathname))}
       activeOpacity={0.9}
-      className="bg-white rounded-[24px] mb-5 overflow-hidden"
+      className="bg-white dark:bg-slate-900 rounded-[24px] mb-5 overflow-hidden"
       style={softShadow}
     >
       <MediaSlot syncing={syncing} downloading={isDownloading(item)} height={mediaHeight(item, 224)}>
@@ -349,15 +351,15 @@ export function ItemFeed({
       <View className="p-5">
         <View className="flex-row justify-between items-center mb-3">
           <View className="flex-row items-center gap-2">
-            <View className="bg-indigo-50 p-2 rounded-lg">
+            <View className="bg-indigo-50 dark:bg-indigo-950 p-2 rounded-lg">
               {renderItemIcon(item, 14)}
             </View>
-            <Text className="text-slate-500 text-xs font-bold uppercase tracking-widest">
+            <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest">
               {item.source || item.category}
             </Text>
           </View>
           <View className="flex-row items-center gap-2">
-            <Text className="text-slate-400 text-xs font-medium">{formatSavedAt(item.createdAt, item.savedAt)}</Text>
+            <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">{formatSavedAt(item.createdAt, item.savedAt)}</Text>
             <ItemMenu
               title={item.title}
               onEdit={() => router.push(withFrom(`/item/${item.id}`, pathname, { edit: '1' }))}
@@ -366,19 +368,19 @@ export function ItemFeed({
             />
           </View>
         </View>
-        <Text className="text-slate-800 text-xl font-bold mb-2.5 leading-tight">
+        <Text className="text-slate-800 dark:text-slate-100 text-xl font-bold mb-2.5 leading-tight">
           {item.title}
         </Text>
         {item.note ? (
-          <View className="bg-slate-50 p-4 rounded-2xl mb-4">
-            <Text className="text-slate-600 text-sm leading-relaxed">{`"${item.note}"`}</Text>
+          <View className="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl mb-4">
+            <Text className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">{`"${item.note}"`}</Text>
           </View>
         ) : null}
         <View className="flex-row flex-wrap items-center gap-2">
           <FolderBadge folder={folderLabel(item)} />
           {item.tags?.map((tag: string, i: number) => (
-            <View key={i} className="bg-indigo-50/80 px-2.5 py-1 rounded-md">
-              <Text className="text-indigo-600 text-xs font-semibold">#{tag}</Text>
+            <View key={i} className="bg-indigo-50/80 dark:bg-indigo-950/80 px-2.5 py-1 rounded-md">
+              <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold">#{tag}</Text>
             </View>
           ))}
           <RelationBadge count={relationCount(item.id)} showLabel />
@@ -388,7 +390,7 @@ export function ItemFeed({
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       {/* --- MAIN SCROLLVIEW WRAPS EVERYTHING --- */}
       <ScrollView 
         className="flex-1" 
@@ -404,41 +406,41 @@ export function ItemFeed({
             {onBack && (
               <TouchableOpacity
                 onPress={onBack}
-                className="bg-white p-3 rounded-full"
+                className="bg-white dark:bg-slate-900 p-3 rounded-full"
                 style={softShadow}
                 accessibilityLabel="Back"
               >
-                <ArrowLeft color="#1E293B" size={20} />
+                <ArrowLeft color={colors.iconStrong} size={20} />
               </TouchableOpacity>
             )}
             <View className="flex-1">
-              <Text className="text-slate-900 text-3xl font-extrabold tracking-tight" numberOfLines={1}>{title}</Text>
-              <Text className="text-slate-500 text-sm mt-0.5 font-medium">{subtitle}</Text>
+              <Text className="text-slate-900 dark:text-slate-50 text-3xl font-extrabold tracking-tight" numberOfLines={1}>{title}</Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 font-medium">{subtitle}</Text>
             </View>
           </View>
           <View className="flex-row gap-3">
             {headerRight}
             <TouchableOpacity 
               onPress={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-              className="bg-white p-3 rounded-full"
+              className="bg-white dark:bg-slate-900 p-3 rounded-full"
               style={softShadow}
             >
-              {viewMode === 'grid' ? <List color="#64748B" size={20} /> : <LayoutGrid color="#64748B" size={20} />}
+              {viewMode === 'grid' ? <List color={colors.icon} size={20} /> : <LayoutGrid color={colors.icon} size={20} />}
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setSortMenuVisible(true)}
-              className={`p-3 rounded-full ${sortKey === 'newest' ? 'bg-white' : 'bg-indigo-600'}`}
+              className={`p-3 rounded-full ${sortKey === 'newest' ? 'bg-white dark:bg-slate-900' : 'bg-indigo-600'}`}
               style={softShadow}
               accessibilityLabel="Sort items"
             >
-              <ArrowUpDown color={sortKey === 'newest' ? '#64748B' : '#FFFFFF'} size={20} />
+              <ArrowUpDown color={sortKey === 'newest' ? colors.icon : '#FFFFFF'} size={20} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push('/search')}
-              className="bg-white p-3 rounded-full"
+              className="bg-white dark:bg-slate-900 p-3 rounded-full"
               style={softShadow}
             >
-              <Search color="#64748B" size={20} />
+              <Search color={colors.icon} size={20} />
             </TouchableOpacity>
           </View>
         </View>
@@ -446,22 +448,22 @@ export function ItemFeed({
         {/* --- INLINE SEARCH (only searches this feed's items) --- */}
         {searchPlaceholder && (
           <View
-            className="flex-row items-center bg-white rounded-2xl mx-5 mb-5 px-4"
+            className="flex-row items-center bg-white dark:bg-slate-900 rounded-2xl mx-5 mb-5 px-4"
             style={softShadow}
           >
-            <Search color="#94A3B8" size={18} />
+            <Search color={colors.iconFaint} size={18} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder={searchPlaceholder}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.placeholder}
               autoCorrect={false}
               returnKeyType="search"
-              className="flex-1 py-3.5 px-3 text-base text-slate-800"
+              className="flex-1 py-3.5 px-3 text-base text-slate-800 dark:text-slate-100"
             />
             {query.length > 0 && (
               <TouchableOpacity onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search">
-                <X color="#94A3B8" size={18} />
+                <X color={colors.iconFaint} size={18} />
               </TouchableOpacity>
             )}
           </View>
@@ -480,7 +482,7 @@ export function ItemFeed({
               return (
                 <View 
                   key={stat.id} 
-                  className="bg-white p-4 rounded-2xl min-w-[120px]"
+                  className="bg-white dark:bg-slate-900 p-4 rounded-2xl min-w-[120px]"
                   style={softShadow}
                 >
                   <View className="flex-row justify-between items-start mb-3">
@@ -494,11 +496,11 @@ export function ItemFeed({
                   {loading ? (
                     <Skeleton style={{ width: 36, height: 26, marginBottom: 2 }} />
                   ) : (
-                    <Text className="text-slate-900 text-2xl font-extrabold">
+                    <Text className="text-slate-900 dark:text-slate-50 text-2xl font-extrabold">
                       {stat.count}
                     </Text>
                   )}
-                  <Text className="text-slate-500 text-xs font-semibold mt-1">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold mt-1">
                     {stat.label}
                   </Text>
                 </View>
@@ -522,12 +524,12 @@ export function ItemFeed({
                   key={filter}
                   onPress={() => setActiveFilter(filter)}
                   className={`px-5 py-2.5 rounded-full ${
-                    isActive ? 'bg-indigo-600' : 'bg-white'
+                    isActive ? 'bg-indigo-600' : 'bg-white dark:bg-slate-900'
                   }`}
                   style={!isActive ? softShadow : {}}
                 >
                   <Text className={`text-sm font-semibold tracking-wide ${
-                    isActive ? 'text-white' : 'text-slate-600'
+                    isActive ? 'text-white' : 'text-slate-600 dark:text-slate-300'
                   }`}>
                     {filter}
                   </Text>
@@ -541,7 +543,7 @@ export function ItemFeed({
         <View className="px-4">
           {visibleSubfolders.length > 0 && (
             <View className="mb-5">
-              <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest mb-3 px-1">
+              <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-3 px-1">
                 FOLDERS
               </Text>
               <View className="gap-3">
@@ -550,7 +552,7 @@ export function ItemFeed({
                 ))}
               </View>
               {filteredItems.length > 0 && (
-                <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest mt-6 px-1">
+                <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mt-6 px-1">
                   ITEMS
                 </Text>
               )}
@@ -559,12 +561,12 @@ export function ItemFeed({
           {loading && filteredItems.length === 0 ? (
             <FeedSkeleton viewMode={viewMode} />
           ) : filteredItems.length === 0 && visibleSubfolders.length > 0 ? null : filteredItems.length === 0 ? (
-            <View className="bg-white rounded-3xl p-8 items-center justify-center my-6" style={softShadow}>
-              <View className="w-14 h-14 rounded-full bg-indigo-50 items-center justify-center mb-3">
+            <View className="bg-white dark:bg-slate-900 rounded-3xl p-8 items-center justify-center my-6" style={softShadow}>
+              <View className="w-14 h-14 rounded-full bg-indigo-50 dark:bg-indigo-950 items-center justify-center mb-3">
                 <FileText color="#6366F1" size={24} />
               </View>
-              <Text className="text-slate-800 text-base font-bold mb-1">No items found</Text>
-              <Text className="text-slate-500 text-xs text-center">
+              <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">No items found</Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">
                 {q ? `Nothing here matches "${query.trim()}".` : `There are no ${activeFilter.toLowerCase()} here yet. ${emptyHint}`}
               </Text>
             </View>
@@ -592,10 +594,10 @@ export function ItemFeed({
           onPress={() => setSortMenuVisible(false)}
         >
           <Pressable
-            className="bg-white rounded-t-[28px] px-5 pt-5 pb-9"
+            className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
             onPress={(e) => e.stopPropagation()}
           >
-            <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest mb-2">
+            <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
               SORT BY
             </Text>
             {SORT_OPTIONS.map((opt) => {
@@ -612,7 +614,7 @@ export function ItemFeed({
                 >
                   <Text
                     className={`text-base ${
-                      selected ? 'text-indigo-600 font-bold' : 'text-slate-700 font-medium'
+                      selected ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium'
                     }`}
                   >
                     {opt.label}

@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, type Href } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { CreateItemForm } from '../../components/items/create-item-form';
+import { usePalette } from '../../hooks/usePalette';
+import type { Palette } from '../../constants/palette';
 
 export default function CreateItemScreen() {
+  const colors = usePalette();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const { collectionId, category, from } = useLocalSearchParams<{
     collectionId?: string;
@@ -31,7 +35,7 @@ export default function CreateItemScreen() {
           activeOpacity={0.7}
           style={[styles.backBtn, softShadow]}
         >
-          <ArrowLeft size={20} color="#1E293B" />
+          <ArrowLeft size={20} color={colors.iconStrong} />
         </TouchableOpacity>
 
         <View style={styles.titleWrap}>
@@ -53,10 +57,11 @@ export default function CreateItemScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: Palette) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F6F9',
+    backgroundColor: c.page,
   },
   header: {
     flexDirection: 'row',
@@ -70,7 +75,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -80,7 +85,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0F172A',
+    color: c.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {

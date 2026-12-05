@@ -8,7 +8,9 @@ import { usePathname } from 'expo-router';
 import { Folder, House, Menu, Search, Waypoints, LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { setTabBarHidden, tabBarHidden } from '../hooks/use-tab-bar-scroll';
+import { usePalette } from '../hooks/usePalette';
 import { StyleSheet, View, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -20,6 +22,7 @@ import Animated, {
 const TAB_BAR_HIDE_DISTANCE = 130;
 
 function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: LucideIcon, label: string }) {
+  const colors = usePalette();
   const progress = useSharedValue(isActive ? 1 : 0);
 
   useEffect(() => {
@@ -45,14 +48,14 @@ function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: L
       <View style={styles.contentContainer}>
         <Icon 
           fill={isActive ? '#FFFFFF' : 'transparent'}
-          color={isActive ? '#FFFFFF' : '#94A3B8'} 
+          color={isActive ? '#FFFFFF' : colors.tabInactiveIcon} 
           size={22} 
           strokeWidth={isActive ? 1.5 : 2} 
         />
         <Text 
           style={[
             styles.label, 
-            { color: isActive ? '#FFFFFF' : '#64748B' },
+            { color: isActive ? '#FFFFFF' : colors.tabInactiveLabel },
             isActive && { fontWeight: '700' }
           ]}
         >
@@ -65,6 +68,9 @@ function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: L
 
 export default function AppTabs() {
   const pathname = usePathname();
+  const colors = usePalette();
+  // Keeps the bar above the phone's own navigation bar or gesture area
+  const bottomInset = useSafeAreaInsets().bottom;
   const isActive = (path: string) => pathname === path;
   const isTabBarHidden = ['/item', '/graph', '/trash', '/help', '/privacy', '/about', '/tags', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
     pathname.startsWith(path)
@@ -81,6 +87,7 @@ export default function AppTabs() {
   // would not undo an earlier 'none' and the bar could stay invisible.
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
+    { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow, bottom: 24 + bottomInset },
     { display: isTabBarHidden ? ('none' as const) : ('flex' as const) },
   ]);
 
@@ -88,7 +95,7 @@ export default function AppTabs() {
     ...tabBarStyle,
     transform: [
       {
-        translateY: withTiming(tabBarHidden.value * TAB_BAR_HIDE_DISTANCE, {
+        translateY: withTiming(tabBarHidden.value * (TAB_BAR_HIDE_DISTANCE + bottomInset), {
           duration: 220,
           easing: Easing.out(Easing.quad),
         }),

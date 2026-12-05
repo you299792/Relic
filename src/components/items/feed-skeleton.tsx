@@ -14,7 +14,7 @@ const softShadow = {
 function SkeletonCard({ imageHeight, large }: { imageHeight: number; large?: boolean }) {
   return (
     <View
-      className={`bg-white rounded-[24px] overflow-hidden ${large ? 'mb-5' : 'mb-4'}`}
+      className={`bg-white dark:bg-slate-900 rounded-[24px] overflow-hidden ${large ? 'mb-5' : 'mb-4'}`}
       style={softShadow}
     >
       <Skeleton style={{ height: imageHeight, borderRadius: 0 }} />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight, CloudUpload, LucideIcon, Trash2, TriangleAlert } from 'lucide-react-native';
+import { usePalette } from '../../hooks/usePalette';
 
 interface LogoutModalProps {
   visible: boolean;
@@ -35,18 +36,18 @@ function Sheet({ busy, onClose, onSync, onDiscard }: LogoutModalProps) {
   return (
     <Pressable className="flex-1 bg-black/40 justify-end" onPress={busy ? undefined : onClose}>
       <Pressable
-        className="bg-white rounded-t-[28px] px-5 pt-3 pb-9"
+        className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-3 pb-9"
         onPress={(e) => e.stopPropagation()}
       >
         <View className="self-center w-10 h-1 rounded-full bg-slate-200 mb-5" />
 
         {confirmingDiscard ? (
           <>
-            <View className="bg-red-50 self-start p-3.5 rounded-2xl mb-4">
+            <View className="bg-red-50 dark:bg-red-950 self-start p-3.5 rounded-2xl mb-4">
               <TriangleAlert size={24} color="#EF4444" />
             </View>
-            <Text className="text-slate-900 text-xl font-extrabold mb-1.5">Delete unsynced items?</Text>
-            <Text className="text-slate-500 text-sm leading-5 mb-5">
+            <Text className="text-slate-900 dark:text-slate-50 text-xl font-extrabold mb-1.5">Delete unsynced items?</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm leading-5 mb-5">
               Items that aren’t saved to your account yet will be permanently deleted from this
               device. This can’t be undone.
             </Text>
@@ -56,9 +57,9 @@ function Sheet({ busy, onClose, onSync, onDiscard }: LogoutModalProps) {
                 disabled={busy}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                className="flex-1 bg-slate-100 py-3.5 rounded-2xl items-center"
+                className="flex-1 bg-slate-100 dark:bg-slate-800 py-3.5 rounded-2xl items-center"
               >
-                <Text className="text-slate-700 font-bold">Back</Text>
+                <Text className="text-slate-700 dark:text-slate-200 font-bold">Back</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={onDiscard}
@@ -77,11 +78,11 @@ function Sheet({ busy, onClose, onSync, onDiscard }: LogoutModalProps) {
           </>
         ) : (
           <>
-            <View className="bg-indigo-50 self-start p-3.5 rounded-2xl mb-4">
+            <View className="bg-indigo-50 dark:bg-indigo-950 self-start p-3.5 rounded-2xl mb-4">
               <CloudUpload size={24} color="#4F46E5" />
             </View>
-            <Text className="text-slate-900 text-xl font-extrabold mb-1.5">Sync before logging out?</Text>
-            <Text className="text-slate-500 text-sm leading-5 mb-5">
+            <Text className="text-slate-900 dark:text-slate-50 text-xl font-extrabold mb-1.5">Sync before logging out?</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm leading-5 mb-5">
               Some items on this device aren’t saved to your account yet. Your items are removed from
               this device when you log out, and come back when you sign in again.
             </Text>
@@ -106,9 +107,9 @@ function Sheet({ busy, onClose, onSync, onDiscard }: LogoutModalProps) {
               disabled={busy}
               activeOpacity={0.8}
               accessibilityRole="button"
-              className="bg-slate-100 py-3.5 rounded-2xl items-center mt-1"
+              className="bg-slate-100 dark:bg-slate-800 py-3.5 rounded-2xl items-center mt-1"
             >
-              <Text className="text-slate-700 font-bold">Cancel</Text>
+              <Text className="text-slate-700 dark:text-slate-200 font-bold">Cancel</Text>
             </TouchableOpacity>
           </>
         )}
@@ -128,6 +129,7 @@ interface ChoiceProps {
 }
 
 function Choice({ icon: Icon, title, detail, destructive, busy, disabled, onPress }: ChoiceProps) {
+  const colors = usePalette();
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -135,11 +137,11 @@ function Choice({ icon: Icon, title, detail, destructive, busy, disabled, onPres
       activeOpacity={0.7}
       accessibilityRole="button"
       className={`flex-row items-center gap-3 border rounded-2xl p-3.5 mb-3 ${
-        destructive ? 'border-slate-200' : 'border-indigo-200 bg-indigo-50/40'
+        destructive ? 'border-slate-200 dark:border-slate-700' : 'border-indigo-200 bg-indigo-50/40 dark:bg-indigo-950/40'
       } ${disabled ? 'opacity-50' : ''}`}
     >
       <View
-        className={`w-10 h-10 rounded-full items-center justify-center ${destructive ? 'bg-red-50' : 'bg-indigo-100'}`}
+        className={`w-10 h-10 rounded-full items-center justify-center ${destructive ? 'bg-red-50 dark:bg-red-950' : 'bg-indigo-100'}`}
       >
         {busy ? (
           <ActivityIndicator color="#4F46E5" />
@@ -148,12 +150,12 @@ function Choice({ icon: Icon, title, detail, destructive, busy, disabled, onPres
         )}
       </View>
       <View className="flex-1">
-        <Text className={`text-base font-bold ${destructive ? 'text-red-500' : 'text-slate-800'}`}>
+        <Text className={`text-base font-bold ${destructive ? 'text-red-500 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'}`}>
           {busy ? 'Syncing…' : title}
         </Text>
-        <Text className="text-slate-500 text-xs mt-0.5">{detail}</Text>
+        <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{detail}</Text>
       </View>
-      <ChevronRight size={18} color="#CBD5E1" />
+      <ChevronRight size={18} color={colors.outlineStrong} />
     </TouchableOpacity>
   );
 }

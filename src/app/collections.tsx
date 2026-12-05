@@ -10,8 +10,10 @@ import { FAB } from '../components/ui/fab';
 import { FolderPlus, ChevronRight, Search, X, FileText, Folder } from 'lucide-react-native';
 import { CreateFolderModal } from '../components/collections/create-folder-modal';
 import { FolderRow, FolderRowData } from '../components/collections/folder-row';
+import { usePalette } from '../hooks/usePalette';
 
 export default function CollectionsScreen() {
+  const colors = usePalette();
   const router = useRouter();
   const onTabBarScroll = useTabBarScroll();
   const { items } = useItems();
@@ -67,13 +69,13 @@ export default function CollectionsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       
       {/* --- HEADER --- */}
       <View className="flex-row items-center justify-between px-5 pt-4 pb-6">
         <View>
-          <Text className="text-slate-900 text-3xl font-extrabold tracking-tight">Collections</Text>
-          <Text className="text-slate-500 text-sm mt-0.5 font-medium">All your folders</Text>
+          <Text className="text-slate-900 dark:text-slate-50 text-3xl font-extrabold tracking-tight">Collections</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 font-medium">All your folders</Text>
         </View>
         
         <View className="flex-row gap-3">
@@ -95,7 +97,7 @@ export default function CollectionsScreen() {
 
       {/* --- INLINE SEARCH (stays on this screen) --- */}
       <View
-        className="flex-row items-center bg-white rounded-2xl mx-5 mb-4 px-4"
+        className="flex-row items-center bg-white dark:bg-slate-900 rounded-2xl mx-5 mb-4 px-4"
         style={softShadow}
       >
         <Search color="#94A3B8" size={18} />
@@ -106,7 +108,7 @@ export default function CollectionsScreen() {
           placeholderTextColor="#94A3B8"
           autoCorrect={false}
           returnKeyType="search"
-          className="flex-1 py-3.5 px-3 text-base text-slate-800"
+          className="flex-1 py-3.5 px-3 text-base text-slate-800 dark:text-slate-100"
         />
         {query.length > 0 && (
           <TouchableOpacity onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search">
@@ -138,7 +140,7 @@ export default function CollectionsScreen() {
         {/* --- MATCHING ITEMS INSIDE FOLDERS --- */}
         {q && matchedItems.length > 0 && (
           <View className="mt-6">
-            <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest mb-3">
+            <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-3">
               ITEMS IN FOLDERS
             </Text>
             <View className="gap-3">
@@ -149,21 +151,21 @@ export default function CollectionsScreen() {
                     key={item.id}
                     onPress={() => router.push(withFrom(`/item/${item.id}`, '/collections'))}
                     activeOpacity={0.8}
-                    className="bg-white p-4 rounded-[20px] flex-row items-center"
+                    className="bg-white dark:bg-slate-900 p-4 rounded-[20px] flex-row items-center"
                     style={softShadow}
                   >
-                    <View className="bg-indigo-50 p-2.5 rounded-xl mr-3">
+                    <View className="bg-indigo-50 dark:bg-indigo-950 p-2.5 rounded-xl mr-3">
                       <FileText color="#6366F1" size={18} />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-slate-800 font-bold text-base" numberOfLines={1}>
+                      <Text className="text-slate-800 dark:text-slate-100 font-bold text-base" numberOfLines={1}>
                         {item.title}
                       </Text>
-                      <Text className="text-slate-500 text-xs font-medium mt-0.5" numberOfLines={1}>
+                      <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-0.5" numberOfLines={1}>
                         in {parent?.name}
                       </Text>
                     </View>
-                    <ChevronRight color="#CBD5E1" size={20} />
+                    <ChevronRight color={colors.outlineStrong} size={20} />
                   </TouchableOpacity>
                 );
               })}
@@ -173,8 +175,8 @@ export default function CollectionsScreen() {
 
         {q && visibleFolders.length === 0 && matchedItems.length === 0 && (
           <View className="items-center py-16">
-            <Text className="text-slate-800 text-lg font-bold mb-1">No results</Text>
-            <Text className="text-slate-500 text-sm text-center px-10">
+            <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold mb-1">No results</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm text-center px-10">
               Nothing in your folders matches &quot;{query.trim()}&quot;.
             </Text>
           </View>
@@ -183,11 +185,11 @@ export default function CollectionsScreen() {
         {/* Empty State (If no folders exist) */}
         {collections.length === 0 && (
           <View className="items-center justify-center py-20 mt-10">
-            <View className="bg-white p-6 rounded-full mb-6" style={softShadow}>
-              <Folder color="#CBD5E1" size={48} />
+            <View className="bg-white dark:bg-slate-900 p-6 rounded-full mb-6" style={softShadow}>
+              <Folder color={colors.outlineStrong} size={48} />
             </View>
-            <Text className="text-slate-800 text-lg font-bold mb-2">No collections yet</Text>
-            <Text className="text-slate-500 text-sm text-center px-10">
+            <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold mb-2">No collections yet</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-sm text-center px-10">
               Tap the + button to create your first collection.
             </Text>
           </View>

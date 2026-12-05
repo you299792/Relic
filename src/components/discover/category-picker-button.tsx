@@ -31,10 +31,10 @@ export function CategoryPickerButton({ selected, onSelect }: CategoryPickerButto
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable className="flex-1 bg-black/40 justify-end" onPress={close}>
           <Pressable
-            className="bg-white rounded-t-[28px] px-5 pt-5 pb-9"
+            className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
             onPress={(e) => e.stopPropagation()}
           >
-            <Text className="text-slate-400 text-[11px] font-extrabold tracking-widest mb-4">
+            <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-4">
               DISCOVER FILTER
             </Text>
             {/* Wraps onto several lines, so every option is visible without scrolling */}
@@ -51,10 +51,10 @@ export function CategoryPickerButton({ selected, onSelect }: CategoryPickerButto
                     activeOpacity={0.7}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isActive }}
-                    className={`px-4 py-2.5 rounded-full ${isActive ? 'bg-indigo-600' : 'bg-indigo-50'}`}
+                    className={`px-4 py-2.5 rounded-full ${isActive ? 'bg-indigo-600' : 'bg-indigo-50 dark:bg-indigo-950'}`}
                   >
                     <Text
-                      className={`text-sm font-semibold ${isActive ? 'text-white' : 'text-indigo-600'}`}
+                      className={`text-sm font-semibold ${isActive ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}
                     >
                       {c.label}
                     </Text>

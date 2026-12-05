@@ -37,9 +37,9 @@ export default function ForgotPasswordScreen() {
       onBack={() => router.replace('/login')}
       footer={
         <View className="flex-row justify-center mt-6">
-          <Text className="text-slate-500 text-sm">Remembered it? </Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-sm">Remembered it? </Text>
           <TouchableOpacity onPress={() => router.replace('/login')} hitSlop={8}>
-            <Text className="text-indigo-600 text-sm font-bold">Back to sign in</Text>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-bold">Back to sign in</Text>
           </TouchableOpacity>
         </View>
       }

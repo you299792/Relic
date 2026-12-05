@@ -3,6 +3,7 @@ import { BackHandler, ScrollView, Text, TouchableOpacity, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { usePalette } from '../../hooks/usePalette';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -23,6 +24,7 @@ export function InfoScreen({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const colors = usePalette();
   const goBack = useCallback(() => router.replace('/menu'), [router]);
 
   useFocusEffect(
@@ -36,22 +38,22 @@ export function InfoScreen({
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       <View className="flex-row items-center gap-3 px-5 pt-3 pb-3">
         <TouchableOpacity
           onPress={goBack}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Back"
-          className="bg-white w-11 h-11 rounded-full items-center justify-center"
+          className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
           style={softShadow}
         >
-          <ArrowLeft size={20} color="#1E293B" />
+          <ArrowLeft size={20} color={colors.iconStrong} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-slate-900 text-xl font-extrabold tracking-tight">{title}</Text>
+          <Text className="text-slate-900 dark:text-slate-50 text-xl font-extrabold tracking-tight">{title}</Text>
           {subtitle ? (
-            <Text className="text-slate-500 text-xs mt-0.5 font-medium">{subtitle}</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">{subtitle}</Text>
           ) : null}
         </View>
       </View>
