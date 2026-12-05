@@ -29,6 +29,8 @@ import {
   X,
 } from 'lucide-react-native';
 import { FAB } from '../ui/fab';
+import { Skeleton } from '../ui/skeleton';
+import { FeedSkeleton } from './feed-skeleton';
 import { ItemMenu } from './item-menu';
 import { VideoThumbnail } from './video-player';
 import { RelicItem } from '../../types/models';
@@ -38,6 +40,7 @@ import { FolderBadge } from './folder-badge';
 import { useCollections } from '../../hooks/useCollections';
 import { useItems } from '../../hooks/useItems';
 import { useItemLinks } from '../../hooks/useItemLinks';
+import { useSync } from '../../hooks/useSync';
 
 const isVideoItem = (item: RelicItem) =>
   !!item.fileUri && (item.type === 'video' || !!item.mimeType?.startsWith('video'));
@@ -138,6 +141,8 @@ interface ItemFeedProps {
   onOpenFolder?: (id: string) => void;
   /** Set on a folder's own screen, where labelling cards with that folder says nothing new. */
   currentFolderId?: string;
+  /** Shows placeholders instead of the counts and the empty message, while items are still being downloaded. */
+  loading?: boolean;
 }
 
 /** Shared item feed used by Home and by collection folders: grid/list, sort, filters, item menu, FAB. */
@@ -155,6 +160,7 @@ export function ItemFeed({
   subfolders = [],
   onOpenFolder,
   currentFolderId,
+  loading = false,
 }: ItemFeedProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -173,6 +179,22 @@ export function ItemFeed({
       : collections.find((c) => c.id === item.collectionId);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [activeFilter, setActiveFilter] = useState('All');
+
+  // Any item whose file or thumbnail is in the cloud but still downloading to this device while a sync runs
+  const { syncing } = useSync();
+  const isDownloading = (item: RelicItem) =>
+    syncing &&
+    ((!!item.filePath && !item.fileUri) || (!!item.thumbnailPath && !item.image));
+  // Photos, videos and thumbnails get a full image-sized block; other files a shorter one
+  const mediaHeight = (item: RelicItem, full: number) =>
+    item.type === 'image' ||
+    item.type === 'video' ||
+    !!item.mimeType?.startsWith('image') ||
+    !!item.mimeType?.startsWith('video') ||
+    !!item.thumbnailPath
+      ? full
+      : 96;
+  const mediaLoading = (item: RelicItem) => !item.image && isDownloading(item);
 
   const [sortKey, setSortKey] = useState<SortKey>('newest');
   const [sortMenuVisible, setSortMenuVisible] = useState(false);
@@ -243,6 +265,7 @@ export function ItemFeed({
           resizeMode="cover"
         />
       )}
+      {mediaLoading(item) && <Skeleton style={{ height: mediaHeight(item, 192), borderRadius: 0 }} />}
       {!item.image && isVideoItem(item) && <VideoThumbnail uri={item.fileUri!} className="h-48" />}
       <View className="p-4">
         <View className="flex-row items-center gap-1.5 mb-2.5">
@@ -292,6 +315,7 @@ export function ItemFeed({
       {item.image && (
         <Image source={{ uri: item.image }} className="w-full h-56" resizeMode="cover" />
       )}
+      {mediaLoading(item) && <Skeleton style={{ height: mediaHeight(item, 224), borderRadius: 0 }} />}
       {!item.image && isVideoItem(item) && <VideoThumbnail uri={item.fileUri!} className="h-56" />}
       <View className="p-5">
         <View className="flex-row justify-between items-center mb-3">
@@ -438,9 +462,13 @@ export function ItemFeed({
                       <Icon color={stat.color} size={18} />
                     </View>
                   </View>
-                  <Text className="text-slate-900 text-2xl font-extrabold">
-                    {stat.count}
-                  </Text>
+                  {loading ? (
+                    <Skeleton style={{ width: 36, height: 26, marginBottom: 2 }} />
+                  ) : (
+                    <Text className="text-slate-900 text-2xl font-extrabold">
+                      {stat.count}
+                    </Text>
+                  )}
                   <Text className="text-slate-500 text-xs font-semibold mt-1">
                     {stat.label}
                   </Text>
@@ -499,7 +527,9 @@ export function ItemFeed({
               )}
             </View>
           )}
-          {filteredItems.length === 0 && visibleSubfolders.length > 0 ? null : filteredItems.length === 0 ? (
+          {loading && filteredItems.length === 0 ? (
+            <FeedSkeleton viewMode={viewMode} />
+          ) : filteredItems.length === 0 && visibleSubfolders.length > 0 ? null : filteredItems.length === 0 ? (
             <View className="bg-white rounded-3xl p-8 items-center justify-center my-6" style={softShadow}>
               <View className="w-14 h-14 rounded-full bg-indigo-50 items-center justify-center mb-3">
                 <FileText color="#6366F1" size={24} />
