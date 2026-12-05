@@ -32,6 +32,7 @@ import {
   Trash2,
   Tag,
   HelpCircle,
+  Info,
   Shield,
   ChevronRight,
   HardDrive,
@@ -359,15 +360,23 @@ export default function MenuScreen() {
           About
         </Text>
         <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
-          <MenuItem 
-            icon={HelpCircle} 
-            title="Help & Support" 
+          <MenuItem
+            icon={Info}
+            title="About Relic"
             color="#64748B" // Slate
+            onPress={() => router.push('/about')}
+          />
+          <MenuItem
+            icon={HelpCircle}
+            title="Help & Support"
+            color="#64748B" // Slate
+            onPress={() => router.push('/help')}
           />
           <MenuItem 
             icon={Shield} 
-            title="Privacy Policy" 
+            title="Privacy Policy"
             color="#64748B" // Slate
+            onPress={() => router.push('/privacy')}
           />
         </View>
 
