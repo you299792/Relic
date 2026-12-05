@@ -1,4 +1,6 @@
 module.exports = {
+  // Lets the app choose light or dark itself, not only follow the phone's setting
+  darkMode: "class",
   content: ["./App.{js,jsx,ts,tsx}", "./app/**/*.{js,jsx,ts,tsx}", "./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {

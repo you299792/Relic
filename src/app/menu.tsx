@@ -10,6 +10,7 @@ import {
 import Constants from 'expo-constants';
 import { useAuth } from '../context/AuthContext';
 import { useSync } from '../hooks/useSync';
+import { useThemeMode, type ThemeMode } from '../hooks/useThemeMode';
 import {
   backupAndClear,
   disableSync,
@@ -39,6 +40,12 @@ import {
   RefreshCw,
   UserRound
 } from 'lucide-react-native';
+
+const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 
 export default function MenuScreen() {
   const router = useRouter();
@@ -108,7 +115,7 @@ export default function MenuScreen() {
     if (unsynced) setLogoutVisible(true);
     else void logOut(true);
   };
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
 
   // Shared shadow style
   const softShadow = {
@@ -132,7 +139,7 @@ export default function MenuScreen() {
     <TouchableOpacity 
       onPress={onPress}
       activeOpacity={0.7}
-      className="flex-row items-center py-4 px-5 border-b border-slate-100 last:border-b-0"
+      className="flex-row items-center py-4 px-5 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
     >
       <View 
         className="p-2.5 rounded-xl mr-4"
@@ -142,9 +149,9 @@ export default function MenuScreen() {
       </View>
       
       <View className="flex-1">
-        <Text className="text-slate-800 font-semibold text-base">{title}</Text>
+        <Text className="text-slate-800 dark:text-slate-100 font-semibold text-base">{title}</Text>
         {subtitle && (
-          <Text className="text-slate-500 text-xs mt-0.5">{subtitle}</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{subtitle}</Text>
         )}
       </View>
 
@@ -155,11 +162,11 @@ export default function MenuScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       
       {/* --- HEADER --- */}
       <View className="px-5 pt-4 pb-4">
-        <Text className="text-slate-900 text-3xl font-extrabold tracking-tight">Menu</Text>
+        <Text className="text-slate-900 dark:text-slate-50 text-3xl font-extrabold tracking-tight">Menu</Text>
       </View>
 
       <ScrollView 
@@ -171,16 +178,16 @@ export default function MenuScreen() {
       >
         {/* --- ACCOUNT CARD (an account is optional) --- */}
         {user ? (
-          <View className="bg-white p-5 rounded-[24px] mb-6" style={softShadow}>
+          <View className="bg-white dark:bg-slate-900 p-5 rounded-[24px] mb-6" style={softShadow}>
             <View className="flex-row items-center mb-4">
-              <View className="bg-indigo-50 p-3.5 rounded-full mr-4">
+              <View className="bg-indigo-50 dark:bg-indigo-950 p-3.5 rounded-full mr-4">
                 <UserRound color="#4F46E5" size={26} />
               </View>
               <View className="flex-1">
-                <Text className="text-slate-900 text-xl font-bold" numberOfLines={1}>
+                <Text className="text-slate-900 dark:text-slate-50 text-xl font-bold" numberOfLines={1}>
                   {String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Account')}
                 </Text>
-                <Text className="text-slate-500 text-sm mt-0.5" numberOfLines={1}>
+                <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5" numberOfLines={1}>
                   {user.email}
                 </Text>
               </View>
@@ -196,26 +203,26 @@ export default function MenuScreen() {
               }
               activeOpacity={0.85}
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 bg-red-50 py-3.5 rounded-2xl"
+              className="flex-row items-center justify-center gap-2 bg-red-50 dark:bg-red-950 py-3.5 rounded-2xl"
             >
               <LogOut color="#EF4444" size={18} />
-              <Text className="text-red-500 font-bold text-sm">Log out</Text>
+              <Text className="text-red-500 dark:text-red-400 font-bold text-sm">Log out</Text>
             </TouchableOpacity>
           </View>
         ) : (
-        <View className="bg-white p-5 rounded-[24px] mb-6" style={softShadow}>
+        <View className="bg-white dark:bg-slate-900 p-5 rounded-[24px] mb-6" style={softShadow}>
           <View className="flex-row items-center mb-4">
-            <View className="bg-indigo-50 p-3.5 rounded-full mr-4">
+            <View className="bg-indigo-50 dark:bg-indigo-950 p-3.5 rounded-full mr-4">
               <UserRound color="#4F46E5" size={26} />
             </View>
             <View className="flex-1">
-              <Text className="text-slate-900 text-xl font-bold">Local only</Text>
-              <Text className="text-slate-500 text-sm mt-0.5">
+              <Text className="text-slate-900 dark:text-slate-50 text-xl font-bold">Local only</Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
                 Your items are saved on this device.
               </Text>
             </View>
           </View>
-          <Text className="text-slate-500 text-[13px] leading-5 mb-4">
+          <Text className="text-slate-500 dark:text-slate-400 text-[13px] leading-5 mb-4">
             Create a free account to back up your archive and sync it across devices. It&apos;s
             optional, and Relic works the same without one.
           </Text>
@@ -232,19 +239,19 @@ export default function MenuScreen() {
               onPress={() => router.push('/register')}
               activeOpacity={0.85}
               accessibilityRole="button"
-              className="flex-1 bg-indigo-50 py-3.5 rounded-2xl items-center"
+              className="flex-1 bg-indigo-50 dark:bg-indigo-950 py-3.5 rounded-2xl items-center"
             >
-              <Text className="text-indigo-700 font-bold text-sm">Create account</Text>
+              <Text className="text-indigo-700 dark:text-indigo-300 font-bold text-sm">Create account</Text>
             </TouchableOpacity>
           </View>
         </View>
         )}
 
         {/* --- SECTION 1: SYNC & STORAGE --- */}
-        <Text className="text-slate-500 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
           Sync & Storage
         </Text>
-        <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
+        <View className="bg-white dark:bg-slate-900 rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
           <MenuItem
             icon={user && sync.enabled ? Cloud : CloudOff}
             title="Cloud Sync"
@@ -284,31 +291,51 @@ export default function MenuScreen() {
         </View>
 
         {/* --- SECTION 2: APP PREFERENCES --- */}
-        <Text className="text-slate-500 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
           Preferences
         </Text>
-        <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
-          <MenuItem 
-            icon={Moon} 
-            title="Dark Mode" 
-            color="#8B5CF6" // Violet
-            showChevron={false}
-            rightElement={
-              <Switch 
-                value={isDarkMode} 
-                onValueChange={setIsDarkMode}
-                trackColor={{ false: '#E2E8F0', true: '#8B5CF6' }}
-                thumbColor="white"
-              />
-            }
-          />
+        <View className="bg-white dark:bg-slate-900 rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
+          <View className="py-4 px-5">
+            <View className="flex-row items-center mb-3">
+              <View className="p-2.5 rounded-xl mr-4" style={{ backgroundColor: '#8B5CF615' }}>
+                <Moon color="#8B5CF6" size={20} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-slate-800 dark:text-slate-100 font-semibold text-base">Appearance</Text>
+                <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  Follow your phone, or pick light or dark
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+              {THEME_OPTIONS.map((option) => {
+                const selected = themeMode === option.value;
+                return (
+                  <TouchableOpacity
+                    key={option.value}
+                    onPress={() => void setThemeMode(option.value)}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={`flex-1 py-2 rounded-lg items-center ${selected ? 'bg-white dark:bg-slate-900' : ''}`}
+                  >
+                    <Text
+                      className={`text-[13px] font-semibold ${selected ? 'text-violet-600' : 'text-slate-500 dark:text-slate-400'}`}
+                    >
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
         </View>
 
         {/* --- SECTION 3: DATA MANAGEMENT --- */}
-        <Text className="text-slate-500 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
           Data Management
         </Text>
-        <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
+        <View className="bg-white dark:bg-slate-900 rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
           <MenuItem 
             icon={Tag} 
             title="Manage Tags" 
@@ -326,10 +353,10 @@ export default function MenuScreen() {
         </View>
 
         {/* --- SECTION 4: SUPPORT & ABOUT --- */}
-        <Text className="text-slate-500 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
           About
         </Text>
-        <View className="bg-white rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
+        <View className="bg-white dark:bg-slate-900 rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
           <MenuItem
             icon={Info}
             title="About Relic"
@@ -351,7 +378,7 @@ export default function MenuScreen() {
         </View>
 
         {/* --- APP VERSION --- */}
-        <Text className="text-center text-slate-400 text-xs font-medium mb-4">
+        <Text className="text-center text-slate-400 dark:text-slate-500 text-xs font-medium mb-4">
           Relic v{Constants.expoConfig?.version ?? '1.0.0'}
         </Text>
 
