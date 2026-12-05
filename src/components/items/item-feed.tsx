@@ -5,8 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Modal,
-  Pressable,
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,6 +27,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { FAB } from '../ui/fab';
+import { BottomSheet } from '../ui/bottom-sheet';
 import { Skeleton } from '../ui/skeleton';
 import { FeedSkeleton } from './feed-skeleton';
 import { ItemMenu } from './item-menu';
@@ -583,49 +582,34 @@ export function ItemFeed({
       </ScrollView>
 
       {/* --- SORT MENU --- */}
-      <Modal
-        visible={sortMenuVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSortMenuVisible(false)}
-      >
-        <Pressable
-          className="flex-1 bg-black/40 justify-end"
-          onPress={() => setSortMenuVisible(false)}
-        >
-          <Pressable
-            className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
-              SORT BY
-            </Text>
-            {SORT_OPTIONS.map((opt) => {
-              const selected = opt.key === sortKey;
-              return (
-                <TouchableOpacity
-                  key={opt.key}
-                  onPress={() => {
-                    setSortKey(opt.key);
-                    setSortMenuVisible(false);
-                  }}
-                  activeOpacity={0.7}
-                  className="flex-row items-center justify-between py-3.5"
-                >
-                  <Text
-                    className={`text-base ${
-                      selected ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium'
-                    }`}
-                  >
-                    {opt.label}
-                  </Text>
-                  {selected && <Check size={18} color="#4F46E5" strokeWidth={2.5} />}
-                </TouchableOpacity>
-              );
-            })}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={sortMenuVisible} onClose={() => setSortMenuVisible(false)}>
+        <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
+          SORT BY
+        </Text>
+        {SORT_OPTIONS.map((opt) => {
+          const selected = opt.key === sortKey;
+          return (
+            <TouchableOpacity
+              key={opt.key}
+              onPress={() => {
+                setSortKey(opt.key);
+                setSortMenuVisible(false);
+              }}
+              activeOpacity={0.7}
+              className="flex-row items-center justify-between py-3.5"
+            >
+              <Text
+                className={`text-base ${
+                  selected ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium'
+                }`}
+              >
+                {opt.label}
+              </Text>
+              {selected && <Check size={18} color="#4F46E5" strokeWidth={2.5} />}
+            </TouchableOpacity>
+          );
+        })}
+      </BottomSheet>
 
       {/* --- FLOATING ACTION BUTTON (FAB) --- */}
       <FAB

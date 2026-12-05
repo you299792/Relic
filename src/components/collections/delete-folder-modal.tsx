@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight, Folder, LucideIcon, Trash2 } from 'lucide-react-native';
 import { RETENTION_DAYS } from '../../utils/trash';
 import { usePalette } from '../../hooks/usePalette';
+import { BottomSheet } from '../ui/bottom-sheet';
 
 interface DeleteFolderModalProps {
   visible: boolean;
@@ -20,10 +21,10 @@ interface DeleteFolderModalProps {
  */
 export function DeleteFolderModal(props: DeleteFolderModalProps) {
   return (
-    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
-      {/* Mounted only while open, so it always starts at the first step */}
-      {props.visible && <Sheet {...props} />}
-    </Modal>
+    <BottomSheet visible={props.visible} onClose={props.onClose}>
+      {/* The sheet only mounts its content while open, so it always starts at the first step */}
+      <Sheet {...props} />
+    </BottomSheet>
   );
 }
 
@@ -54,11 +55,7 @@ function Sheet({
   };
 
   return (
-    <Pressable className="flex-1 bg-black/40 justify-end" onPress={onClose}>
-      <Pressable
-        className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
-        onPress={(e) => e.stopPropagation()}
-      >
+    <>
         {withItems === null ? (
           <>
             <Text className="text-slate-900 dark:text-slate-50 text-lg font-extrabold mb-1.5">Delete folder?</Text>
@@ -115,8 +112,7 @@ function Sheet({
             </View>
           </>
         )}
-      </Pressable>
-    </Pressable>
+    </>
   );
 }
 

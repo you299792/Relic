@@ -1,18 +1,9 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  FlatList,
-  Modal,
-  Pressable,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity } from 'react-native';
 import { Search as SearchIcon, X } from 'lucide-react-native';
 import { RelicItem } from '../../types/models';
 import { getTypeMeta } from './type-meta';
+import { BottomSheet } from '../ui/bottom-sheet';
 
 /** Tags that only repeat the category (the default for untagged items). */
 const CATEGORY_TAGS = new Set(['link', 'note', 'file']);
@@ -27,11 +18,11 @@ interface LinkPickerModalProps {
 }
 
 export function LinkPickerModal(props: LinkPickerModalProps) {
-  // Remount the sheet every time it opens so the search starts empty
+  // The sheet only mounts its content while open, so the search starts empty each time
   return (
-    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
-      {props.visible && <Sheet {...props} />}
-    </Modal>
+    <BottomSheet visible={props.visible} onClose={props.onClose} heightFraction={0.75}>
+      <Sheet {...props} />
+    </BottomSheet>
   );
 }
 
@@ -53,12 +44,7 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
     .sort((a, b) => sharedTags(b).length - sharedTags(a).length);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-      <Pressable className="flex-1 bg-black/40 justify-end" onPress={onClose}>
-        <Pressable
-          className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9 h-[75%]"
-          onPress={(e) => e.stopPropagation()}
-        >
+    <>
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest">
               ADD RELATED ITEM
@@ -118,8 +104,6 @@ function Sheet({ item, candidates, onClose, onSelect }: LinkPickerModalProps) {
               );
             }}
           />
-        </Pressable>
-      </Pressable>
-    </KeyboardAvoidingView>
+    </>
   );
 }
