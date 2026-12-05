@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { MoreVertical, Pencil, Trash2 } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
+import { BottomSheet } from '../ui/bottom-sheet';
 
 interface ItemMenuProps {
   title: string;
@@ -25,16 +26,15 @@ export function ItemMenu({
   const [visible, setVisible] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  const close = () => {
-    setVisible(false);
-    setConfirming(false);
-  };
+  // Closing leaves the content as it is while the sheet slides away; opening starts fresh
+  const close = () => setVisible(false);
 
   return (
     <>
       <TouchableOpacity
         onPress={(e) => {
           e?.stopPropagation?.();
+          setConfirming(false);
           setVisible(true);
         }}
         hitSlop={8}
@@ -46,12 +46,7 @@ export function ItemMenu({
         <MoreVertical size={18} color={menuIconColor} />
       </TouchableOpacity>
 
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-        <Pressable className="flex-1 bg-black/40 justify-end" onPress={close}>
-          <Pressable
-            className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
-            onPress={(e) => e.stopPropagation()}
-          >
+      <BottomSheet visible={visible} onClose={close}>
             {confirming ? (
               <>
                 <Text className="text-slate-900 dark:text-slate-50 text-lg font-extrabold mb-1.5">Delete item?</Text>
@@ -108,9 +103,7 @@ export function ItemMenu({
                 </TouchableOpacity>
               </>
             )}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </BottomSheet>
     </>
   );
 }

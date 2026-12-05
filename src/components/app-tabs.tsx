@@ -72,9 +72,6 @@ export default function AppTabs() {
   // Keeps the bar above the phone's own navigation bar or gesture area
   const bottomInset = useSafeAreaInsets().bottom;
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = ['/item', '/graph', '/trash', '/help', '/privacy', '/about', '/tags', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
-    pathname.startsWith(path)
-  );
 
   // Slide the bar off-screen while a screen is scrolled down; always show it on navigation
   useEffect(() => {
@@ -83,12 +80,9 @@ export default function AppTabs() {
 
   // expo-router's <TabList asChild> rejects style arrays, so the static bar styles are
   // merged into the animated style, which makes a single object.
-  // Always set `display`: Reanimated merges style updates, so leaving the key out
-  // would not undo an earlier 'none' and the bar could stay invisible.
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
     { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow, bottom: 24 + bottomInset },
-    { display: isTabBarHidden ? ('none' as const) : ('flex' as const) },
   ]);
 
   const animatedTabBarStyle = useAnimatedStyle(() => ({
@@ -105,7 +99,7 @@ export default function AppTabs() {
 
   return (
     <Tabs>
-      <TabSlot style={styles.content} />
+      <TabSlot style={StyleSheet.flatten([styles.content, { backgroundColor: colors.page }])} />
       <TabList asChild>
         <Animated.View style={animatedTabBarStyle}>
           <TabTrigger name="home" href="/" style={styles.tabTrigger}>
@@ -128,15 +122,6 @@ export default function AppTabs() {
             <TabButton isActive={isActive('/menu')} icon={Menu} label="Menu" />
           </TabTrigger>
 
-          <TabTrigger name="item" href="/item/create" style={styles.hiddenTrigger} />
-          <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
-          <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
-          <TabTrigger name="trash" href="/trash" style={styles.hiddenTrigger} />
-          <TabTrigger name="help" href="/help" style={styles.hiddenTrigger} />
-          <TabTrigger name="privacy" href="/privacy" style={styles.hiddenTrigger} />
-          <TabTrigger name="about" href="/about" style={styles.hiddenTrigger} />
-          <TabTrigger name="tags" href="/tags" style={styles.hiddenTrigger} />
-          <TabTrigger name="(auth)" href="/login" style={styles.hiddenTrigger} />
         </Animated.View>
       </TabList>
     </Tabs>
@@ -144,13 +129,6 @@ export default function AppTabs() {
 }
 
 const styles = StyleSheet.create({
-  hiddenTrigger: {
-    display: 'none',
-    position: 'absolute',
-    width: 0,
-    height: 0,
-    opacity: 0,
-  },
   content: {
     flex: 1,
   },

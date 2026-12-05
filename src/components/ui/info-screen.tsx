@@ -1,7 +1,7 @@
-import React, { useCallback } from 'react';
-import { BackHandler, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { goBackOr } from '../../utils/nav';
 import { ArrowLeft } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
 
@@ -23,19 +23,8 @@ export function InfoScreen({
   subtitle?: string;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
   const colors = usePalette();
-  const goBack = useCallback(() => router.replace('/menu'), [router]);
-
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        goBack();
-        return true;
-      });
-      return () => subscription.remove();
-    }, [goBack])
-  );
+  const goBack = () => goBackOr('/menu');
 
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>

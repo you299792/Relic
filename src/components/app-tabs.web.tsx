@@ -75,14 +75,10 @@ export default function AppTabs() {
   const pathname = usePathname();
   const colors = usePalette();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = ['/item', '/graph', '/trash', '/help', '/privacy', '/about', '/tags', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
-    pathname.startsWith(path)
-  );
 
   const tabBarStyle = StyleSheet.flatten([
     styles.tabBar,
     { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow },
-    isTabBarHidden ? { display: 'none' } : undefined,
   ]);
 
   return (
@@ -110,15 +106,6 @@ export default function AppTabs() {
             <TabButton isActive={isActive('/menu')} icon={Menu} label="Menu" />
           </TabTrigger>
 
-          <TabTrigger name="item" href="/item/create" style={styles.hiddenTrigger} />
-          <TabTrigger name="collection" href="/collection/[id]" style={styles.hiddenTrigger} />
-          <TabTrigger name="graph" href="/graph" style={styles.hiddenTrigger} />
-          <TabTrigger name="trash" href="/trash" style={styles.hiddenTrigger} />
-          <TabTrigger name="help" href="/help" style={styles.hiddenTrigger} />
-          <TabTrigger name="privacy" href="/privacy" style={styles.hiddenTrigger} />
-          <TabTrigger name="about" href="/about" style={styles.hiddenTrigger} />
-          <TabTrigger name="tags" href="/tags" style={styles.hiddenTrigger} />
-          <TabTrigger name="(auth)" href="/login" style={styles.hiddenTrigger} />
         </View>
       </TabList>
     </Tabs>
@@ -126,13 +113,6 @@ export default function AppTabs() {
 }
 
 const styles = StyleSheet.create({
-  hiddenTrigger: {
-    display: 'none',
-    position: 'absolute',
-    width: 0,
-    height: 0,
-    opacity: 0,
-  },
   content: {
     flex: 1,
   },

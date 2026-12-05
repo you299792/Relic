@@ -8,9 +8,9 @@ import {
   Alert
 } from 'react-native';
 import Constants from 'expo-constants';
-import { useAuth } from '../context/AuthContext';
-import { useSync } from '../hooks/useSync';
-import { useThemeMode, type ThemeMode } from '../hooks/useThemeMode';
+import { useAuth } from '../../context/AuthContext';
+import { useSync } from '../../hooks/useSync';
+import { useThemeMode, type ThemeMode } from '../../hooks/useThemeMode';
 import {
   backupAndClear,
   disableSync,
@@ -18,13 +18,13 @@ import {
   hasUnsyncedChanges,
   needsAccountSwitchConfirmation,
   syncNow,
-} from '../services/sync';
-import { confirmDestructive } from '../utils/confirm';
-import { LogoutModal } from '../components/auth/logout-modal';
-import { formatSavedAt } from '../utils/date';
+} from '../../services/sync';
+import { confirmDestructive } from '../../utils/confirm';
+import { LogoutModal } from '../../components/auth/logout-modal';
+import { formatSavedAt } from '../../utils/date';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
+import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import {
   Moon,
   Trash2,

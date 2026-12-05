@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { withFrom } from '../../utils/nav';
+import { goBackOr, withFrom } from '../../utils/nav';
 import { Check, Tag as TagIcon, Globe } from 'lucide-react-native';
 import { CategoryPicker } from './category-picker';
 import { ThumbnailPicker } from './thumbnail-picker';
@@ -143,7 +143,7 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
       if (onSuccess && result.item) {
         onSuccess(result.item);
       } else {
-        router.replace((returnTo ?? '/') as Href);
+        goBackOr((returnTo ?? '/') as Href);
       }
     } catch (err) {
       console.error('Failed to create item:', err);

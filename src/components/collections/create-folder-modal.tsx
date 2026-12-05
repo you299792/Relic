@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  Pressable,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import { COLLECTION_COLORS } from '../../hooks/useCollections';
+import { BottomSheet } from '../ui/bottom-sheet';
 
 interface CreateFolderModalProps {
   visible: boolean;
@@ -20,11 +12,11 @@ interface CreateFolderModalProps {
 }
 
 export function CreateFolderModal(props: CreateFolderModalProps) {
-  // Remount the inner form every time the sheet opens so its state starts fresh
+  // The sheet only mounts its content while open, so the form's state starts fresh each time
   return (
-    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
-      {props.visible && <Form {...props} />}
-    </Modal>
+    <BottomSheet visible={props.visible} onClose={props.onClose}>
+      <Form {...props} />
+    </BottomSheet>
   );
 }
 
@@ -35,9 +27,7 @@ function Form({ title = 'NEW FOLDER', defaultColor, onClose, onCreate }: CreateF
   const submit = () => canCreate && onCreate(name, color);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-      <Pressable className="flex-1 bg-black/40 justify-end" onPress={onClose}>
-        <Pressable className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9" onPress={(e) => e.stopPropagation()}>
+    <>
           <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-3">{title}</Text>
           <TextInput
             value={name}
@@ -69,8 +59,6 @@ function Form({ title = 'NEW FOLDER', defaultColor, onClose, onCreate }: CreateF
           >
             <Text className="text-white text-base font-bold">Create folder</Text>
           </TouchableOpacity>
-        </Pressable>
-      </Pressable>
-    </KeyboardAvoidingView>
+    </>
   );
 }

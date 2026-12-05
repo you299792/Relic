@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { withFrom } from '../utils/nav';
-import { useItems } from '../hooks/useItems';
-import { useTabBarScroll } from '../hooks/use-tab-bar-scroll';
-import { useCollections, COLLECTION_COLORS } from '../hooks/useCollections';
-import { FAB } from '../components/ui/fab';
+import { withFrom } from '../../utils/nav';
+import { useItems } from '../../hooks/useItems';
+import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
+import { useCollections, COLLECTION_COLORS } from '../../hooks/useCollections';
+import { FAB } from '../../components/ui/fab';
 import { FolderPlus, ChevronRight, Search, X, FileText, Folder } from 'lucide-react-native';
-import { CreateFolderModal } from '../components/collections/create-folder-modal';
-import { FolderRow, FolderRowData } from '../components/collections/folder-row';
-import { usePalette } from '../hooks/usePalette';
+import { CreateFolderModal } from '../../components/collections/create-folder-modal';
+import { FolderRow, FolderRowData } from '../../components/collections/folder-row';
+import { usePalette } from '../../hooks/usePalette';
 
 export default function CollectionsScreen() {
   const colors = usePalette();

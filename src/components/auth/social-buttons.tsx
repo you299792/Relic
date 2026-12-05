@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { signInWithBrowser } from '../../utils/auth-link';
 
 import Svg, { Path } from 'react-native-svg';
+import { returnTo } from '../../utils/nav';
 
 function GoogleLogo() {
   return (
@@ -34,7 +34,6 @@ interface SocialButtonsProps {
 }
 
 export function SocialButtons({ verb, onError }: SocialButtonsProps) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   const onPress = async () => {
@@ -43,7 +42,7 @@ export function SocialButtons({ verb, onError }: SocialButtonsProps) {
     try {
       const result = await signInWithBrowser('google');
       if (result.error) onError(result.error);
-      else if (!result.cancelled) router.replace('/');
+      else if (!result.cancelled) returnTo('/');
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Could not sign in with Google.');
     } finally {

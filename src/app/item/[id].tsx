@@ -1,6 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  BackHandler,
   View,
   Text,
   ScrollView,
@@ -14,7 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   ArrowLeft,
   ExternalLink,
@@ -35,7 +34,7 @@ import { FolderBadge } from '../../components/items/folder-badge';
 import { LinkPickerModal } from '../../components/items/link-picker-modal';
 import { getTypeMeta } from '../../components/items/type-meta';
 import { useItemLinks } from '../../hooks/useItemLinks';
-import { itemRoute } from '../../utils/nav';
+import { goBackOr, withFrom } from '../../utils/nav';
 import { formatSavedAt } from '../../utils/date';
 import { DocumentViewer } from '../../components/items/document-viewer';
 import { fileSyncSupported, openLocalFile, openOnAndroid } from '../../services/fileSystem';
@@ -51,11 +50,10 @@ const softShadow = {
 
 export default function ItemDetailScreen() {
   const colors = usePalette();
-  const { id, edit, from, trail } = useLocalSearchParams<{
+  const { id, edit, from } = useLocalSearchParams<{
     id: string;
     edit?: string;
     from?: string;
-    trail?: string;
   }>();
   const router = useRouter();
   const { items, deleteItem, updateItem } = useItems();
@@ -65,28 +63,13 @@ export default function ItemDetailScreen() {
   const [isImageViewerVisible, setImageViewerVisible] = useState(false);
   const [isViewerVisible, setViewerVisible] = useState(false);
   const item = items.find((i) => i.id === id);
-  // Back always returns to the screen the user came from (falls back to the item's folder, then Home)
-  // (its folder may be in Recently Deleted)
+  // Back goes to the screen underneath. `origin` is only used when there isn't one (a link opened
+  // this item): the screen the user came from, else the item's folder (which may be in Recently
+  // Deleted), else Home
   const folder = collections.find((c) => c.id === item?.collectionId);
   const origin = from ?? (folder ? `/collection/${folder.id}` : '/');
-  // Related items opened on the way here; deleted ones are skipped
-  const trailIds = (trail ?? '').split(',').filter((t) => items.some((i) => i.id === t));
-  const previousId = trailIds[trailIds.length - 1];
-  const backHref = previousId
-    ? itemRoute(previousId, origin, trailIds.slice(0, -1))
-    : (origin as Href);
+  const backHref = origin as Href;
 
-  // Android's Back button goes to the same place as the on-screen arrow
-  const backPath = String(backHref);
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        router.replace(backPath as Href);
-        return true;
-      });
-      return () => subscription.remove();
-    }, [router, backPath])
-  );
   const startInEdit = edit === '1' && !!item;
   const [isEditing, setIsEditing] = useState(startInEdit);
   const [titleDraft, setTitleDraft] = useState(startInEdit ? item!.title : '');
@@ -99,7 +82,7 @@ export default function ItemDetailScreen() {
       <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
         <View className="flex-row items-center px-5 pt-3 pb-4">
           <TouchableOpacity
-            onPress={() => router.replace(backHref)}
+            onPress={() => goBackOr(backHref)}
             activeOpacity={0.7}
             className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
             style={softShadow}
@@ -124,7 +107,7 @@ export default function ItemDetailScreen() {
 
   const handleDelete = async () => {
     await deleteItem(item.id);
-    router.replace(backHref);
+    goBackOr(backHref);
   };
 
   // Links pointing to an item that no longer exists are skipped
@@ -136,7 +119,7 @@ export default function ItemDetailScreen() {
   );
 
   const openRelated = (related: RelicItem) => {
-    router.push(itemRoute(related.id, origin, [...trailIds, item.id]));
+    router.push(withFrom(`/item/${related.id}`, origin));
   };
 
   const handleLink = (target: RelicItem) => {
@@ -217,7 +200,7 @@ export default function ItemDetailScreen() {
       {/* --- HEADER --- */}
       <View className="flex-row items-center justify-between px-5 pt-3 pb-4">
         <TouchableOpacity
-          onPress={() => router.replace(backHref)}
+          onPress={() => goBackOr(backHref)}
           activeOpacity={0.7}
           className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
           style={softShadow}

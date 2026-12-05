@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react-native';
 import { DISCOVER_CATEGORIES, DiscoverCategory } from '../../services/discover';
+import { BottomSheet } from '../ui/bottom-sheet';
 
 interface CategoryPickerButtonProps {
   selected: DiscoverCategory;
@@ -28,12 +29,7 @@ export function CategoryPickerButton({ selected, onSelect }: CategoryPickerButto
         <ChevronDown color="#FFFFFF" size={14} />
       </TouchableOpacity>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <Pressable className="flex-1 bg-black/40 justify-end" onPress={close}>
-          <Pressable
-            className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-5 pb-9"
-            onPress={(e) => e.stopPropagation()}
-          >
+      <BottomSheet visible={open} onClose={close}>
             <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-4">
               DISCOVER FILTER
             </Text>
@@ -62,9 +58,7 @@ export function CategoryPickerButton({ selected, onSelect }: CategoryPickerButto
                 );
               })}
             </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </BottomSheet>
     </>
   );
 }

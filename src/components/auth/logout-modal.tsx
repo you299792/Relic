@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight, CloudUpload, LucideIcon, Trash2, TriangleAlert } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
+import { BottomSheet } from '../ui/bottom-sheet';
 
 interface LogoutModalProps {
   visible: boolean;
@@ -18,15 +19,14 @@ interface LogoutModalProps {
  */
 export function LogoutModal(props: LogoutModalProps) {
   return (
-    <Modal
+    <BottomSheet
       visible={props.visible}
-      transparent
-      animationType="fade"
-      onRequestClose={props.busy ? undefined : props.onClose}
+      onClose={props.busy ? undefined : props.onClose}
+      className="px-5 pt-3 pb-9"
     >
-      {/* Mounted only while open, so it always starts at the first step */}
-      {props.visible && <Sheet {...props} />}
-    </Modal>
+      {/* The sheet only mounts its content while open, so it always starts at the first step */}
+      <Sheet {...props} />
+    </BottomSheet>
   );
 }
 
@@ -34,11 +34,7 @@ function Sheet({ busy, onClose, onSync, onDiscard }: LogoutModalProps) {
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   return (
-    <Pressable className="flex-1 bg-black/40 justify-end" onPress={busy ? undefined : onClose}>
-      <Pressable
-        className="bg-white dark:bg-slate-900 rounded-t-[28px] px-5 pt-3 pb-9"
-        onPress={(e) => e.stopPropagation()}
-      >
+    <>
         <View className="self-center w-10 h-1 rounded-full bg-slate-200 mb-5" />
 
         {confirmingDiscard ? (
@@ -113,8 +109,7 @@ function Sheet({ busy, onClose, onSync, onDiscard }: LogoutModalProps) {
             </TouchableOpacity>
           </>
         )}
-      </Pressable>
-    </Pressable>
+    </>
   );
 }
 

@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { goBackOr } from '../../utils/nav';
 import { CreateItemForm } from '../../components/items/create-item-form';
 import { usePalette } from '../../hooks/usePalette';
 import type { Palette } from '../../constants/palette';
@@ -10,7 +11,6 @@ import type { Palette } from '../../constants/palette';
 export default function CreateItemScreen() {
   const colors = usePalette();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const router = useRouter();
   const { collectionId, category, from } = useLocalSearchParams<{
     collectionId?: string;
     category?: string;
@@ -31,7 +31,7 @@ export default function CreateItemScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => router.replace(backHref)}
+          onPress={() => goBackOr(backHref)}
           activeOpacity={0.7}
           style={[styles.backBtn, softShadow]}
         >
@@ -50,7 +50,7 @@ export default function CreateItemScreen() {
           collectionId={collectionId}
           returnTo={backHref as string}
           initialCategory={category === 'note' || category === 'file' || category === 'link' ? category : undefined}
-          onSuccess={() => router.replace(backHref)}
+          onSuccess={() => goBackOr(backHref)}
         />
       </View>
     </SafeAreaView>
