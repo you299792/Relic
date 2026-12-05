@@ -8,13 +8,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { withFrom } from '../utils/nav';
-import { DiscoverFeed } from '../components/discover/discover-feed';
-import { SearchResultCard } from '../components/search/search-result-card';
-import { useItems } from '../hooks/useItems';
-import { useCollections } from '../hooks/useCollections';
-import { useRecentSearches } from '../hooks/useRecentSearches';
-import { popularTags, searchItems, SEARCH_FILTERS, SearchFilter } from '../utils/search';
+import { withFrom } from '../../utils/nav';
+import { DiscoverFeed } from '../../components/discover/discover-feed';
+import { SearchResultCard } from '../../components/search/search-result-card';
+import { useItems } from '../../hooks/useItems';
+import { useCollections } from '../../hooks/useCollections';
+import { useRecentSearches } from '../../hooks/useRecentSearches';
+import { popularTags, searchItems, SEARCH_FILTERS, SearchFilter } from '../../utils/search';
 import {
   Search as SearchIcon,
   X,

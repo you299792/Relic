@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { withFrom } from '../utils/nav';
+import { withFrom } from '../../utils/nav';
 import {
   Link as LinkIcon,
   FileText,
@@ -9,12 +9,12 @@ import {
   Tag,
   Network,
 } from 'lucide-react-native';
-import { useItems } from '../hooks/useItems';
-import { useCollections } from '../hooks/useCollections';
-import { useItemLinks } from '../hooks/useItemLinks';
-import { useAuth } from '../context/AuthContext';
-import { useSync } from '../hooks/useSync';
-import { ItemFeed, FeedStat } from '../components/items/item-feed';
+import { useItems } from '../../hooks/useItems';
+import { useCollections } from '../../hooks/useCollections';
+import { useItemLinks } from '../../hooks/useItemLinks';
+import { useAuth } from '../../context/AuthContext';
+import { useSync } from '../../hooks/useSync';
+import { ItemFeed, FeedStat } from '../../components/items/item-feed';
 
 export default function DashboardScreen() {
   const router = useRouter();
