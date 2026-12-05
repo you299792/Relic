@@ -436,7 +436,7 @@ export function ItemFeed({
               <ArrowUpDown color={sortKey === 'newest' ? colors.icon : '#FFFFFF'} size={20} />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push('/search')}
+              onPress={() => router.navigate('/search')}
               className="bg-white dark:bg-slate-900 p-3 rounded-full"
               style={softShadow}
             >

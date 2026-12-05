@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { BackHandler, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { goBackOr } from '../utils/nav';
 import { ArrowLeft, Folder, LucideIcon, RotateCcw, Trash2 } from 'lucide-react-native';
 import { restoreItem, useItems } from '../hooks/useItems';
 import { useCollections } from '../hooks/useCollections';
@@ -112,7 +113,6 @@ function SectionTitle({ children }: { children: string }) {
 
 export default function TrashScreen() {
   const colors = usePalette();
-  const router = useRouter();
   const { items, trashedItems } = useItems();
   const { allCollections, trashedFolders } = useCollections();
   // Items deleted with a folder are part of its entry. If that folder's entry is
@@ -125,7 +125,7 @@ export default function TrashScreen() {
     trashedItems.filter((i) => i.deletedWith === rootId).length;
   const isEmpty = looseItems.length === 0 && trashedFolders.length === 0;
 
-  const goBack = useCallback(() => router.replace('/menu'), [router]);
+  const goBack = () => goBackOr('/menu');
   const [now, setNow] = useState(() => Date.now());
 
   useFocusEffect(
@@ -133,12 +133,7 @@ export default function TrashScreen() {
       // This screen stays mounted, so days left and expired entries are updated here
       setNow(Date.now());
       purgeExpired();
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        goBack();
-        return true;
-      });
-      return () => subscription.remove();
-    }, [goBack, setNow])
+    }, [setNow])
   );
 
   const folderDetail = (rootId: string) => {

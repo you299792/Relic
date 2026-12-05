@@ -15,7 +15,7 @@ import { FocusRequest, ZoomableGraph } from '../components/relations/zoomable-gr
 import { GraphToolbar, SearchResults } from '../components/relations/graph-toolbar';
 import { ItemCategory } from '../types/models';
 import { buildGraph, filterGraph, GraphNode, searchNodes } from '../utils/graph';
-import { withFrom } from '../utils/nav';
+import { goBackOr, withFrom } from '../utils/nav';
 import { usePalette } from '../hooks/usePalette';
 
 const softShadow = {
@@ -110,8 +110,8 @@ export default function GraphScreen() {
     setSelectedId(null);
     setFocus(null);
     setQuery('');
-    router.replace('/relations');
-  }, [router, setSelectedId, setFocus, setQuery]);
+    goBackOr('/relations');
+  }, [setSelectedId, setFocus, setQuery]);
 
   // Android's Back button clears the search, then closes the details card, then the
   // graph. Only while this screen is focused: tab screens stay mounted after you leave them.

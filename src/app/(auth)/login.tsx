@@ -7,6 +7,7 @@ import { AuthField } from '../../components/auth/auth-field';
 import { SocialButtons } from '../../components/auth/social-buttons';
 import { useAuth } from '../../context/AuthContext';
 import { isValidEmail } from '../../utils/auth';
+import { returnTo } from '../../utils/nav';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function LoginScreen() {
     if (!code) return;
     sessionFromUrl(`relic://login?code=${encodeURIComponent(code)}`).then((message) => {
       if (message) setError(message);
-      else router.replace('/');
+      else returnTo('/');
     });
   }, [code, router]);
 
@@ -41,7 +42,7 @@ export default function LoginScreen() {
     const result = await signIn(email, password);
     setBusy(false);
     if (result.error) return setError(result.error);
-    router.replace('/');
+    returnTo('/');
   };
 
   return (

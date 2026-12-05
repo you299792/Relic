@@ -1,20 +1,25 @@
-import type { Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 
 /**
- * Builds a route that remembers where the user came from, so the destination
- * screen can send them back to exactly that screen (tab history is unreliable).
+ * Goes back one screen, so the screen underneath keeps its place and the slide plays in reverse.
+ * With nothing to go back to (a link opened the app, or it was restarted), opens `fallback` instead.
+ */
+export function goBackOr(fallback: Href) {
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback);
+}
+
+/** Returns to a screen that is already in the stack, or opens it when it isn't. */
+export function returnTo(href: Href) {
+  router.dismissTo(href);
+}
+
+/**
+ * Builds a route that remembers where the user came from. Back normally just pops the
+ * stack; this is the fallback for when there is nothing to go back to, such as a link
+ * that opened the app straight onto the destination.
  */
 export function withFrom(path: string, from: string, extra: Record<string, string> = {}): Href {
   const params = new URLSearchParams({ ...extra, from });
   return `${path}?${params.toString()}` as Href;
-}
-
-/**
- * Route to an item reached through related items. `from` stays the screen the
- * user started on; `trail` lists the item ids opened on the way, oldest first.
- * (Nesting full routes inside `from` isn't safe: Expo Router decodes params twice.)
- */
-export function itemRoute(id: string, from: string, trail: string[]): Href {
-  const extra: Record<string, string> = trail.length > 0 ? { trail: trail.join(',') } : {};
-  return withFrom(`/item/${id}`, from, extra);
 }

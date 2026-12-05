@@ -6,6 +6,7 @@ import { AuthField } from '../../components/auth/auth-field';
 import { SocialButtons } from '../../components/auth/social-buttons';
 import { useAuth } from '../../context/AuthContext';
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../../utils/auth';
+import { returnTo } from '../../utils/nav';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function RegisterScreen() {
       setInfo(`We sent a confirmation link to ${email.trim()}. Open it, then sign in.`);
       return;
     }
-    router.replace('/menu');
+    returnTo('/menu');
   };
 
   return (

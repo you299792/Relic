@@ -1,9 +1,9 @@
 import React, { ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
+import { goBackOr, returnTo } from '../../utils/nav';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -24,8 +24,7 @@ interface AuthShellProps {
 
 export function AuthShell({ title, subtitle, children, onBack, footer }: AuthShellProps) {
   const colors = usePalette();
-  const router = useRouter();
-  const goBack = onBack ?? (() => router.replace('/menu'));
+  const goBack = onBack ?? (() => goBackOr('/menu'));
 
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top', 'bottom']}>
@@ -104,11 +103,10 @@ export function PrimaryButton({
 
 /** Shown on every auth screen: using the app without an account is a first-class choice. */
 export function ContinueWithoutAccount() {
-  const router = useRouter();
   return (
     <View className="items-center mt-8">
       <TouchableOpacity
-        onPress={() => router.replace('/menu')}
+        onPress={() => returnTo('/menu')}
         hitSlop={8}
         accessibilityRole="button"
       >

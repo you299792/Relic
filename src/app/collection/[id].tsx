@@ -3,7 +3,7 @@ import { Text, TouchableOpacity, View, Modal, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Trash2, FolderPlus, StickyNote, FileUp, Link as LinkIcon } from 'lucide-react-native';
-import { withFrom } from '../../utils/nav';
+import { goBackOr, withFrom } from '../../utils/nav';
 import { useItems } from '../../hooks/useItems';
 import { useCollections } from '../../hooks/useCollections';
 import { ItemFeed } from '../../components/items/item-feed';
@@ -39,7 +39,7 @@ export default function CollectionScreen() {
 
   const collection = collections.find((c) => c.id === id);
   const goBack = () =>
-    router.replace(collection?.parentId ? `/collection/${collection.parentId}` : '/collections');
+    goBackOr(collection?.parentId ? `/collection/${collection.parentId}` : '/collections');
 
   if (!collection) {
     return (
@@ -48,7 +48,7 @@ export default function CollectionScreen() {
           {loading ? 'Loading…' : 'Folder not found'}
         </Text>
         <TouchableOpacity
-          onPress={() => router.replace('/collections')}
+          onPress={() => goBackOr('/collections')}
           className="bg-indigo-600 px-5 py-3 rounded-full mt-3"
         >
           <Text className="text-white font-semibold">Back to folders</Text>

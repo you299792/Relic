@@ -6,6 +6,7 @@ import { AuthField } from '../../components/auth/auth-field';
 import { useAuth } from '../../context/AuthContext';
 import { MIN_PASSWORD_LENGTH } from '../../utils/auth';
 import { sessionFromUrl } from '../../utils/auth-link';
+import { returnTo } from '../../utils/nav';
 
 type LinkState = 'checking' | 'ready' | 'invalid';
 
@@ -47,7 +48,7 @@ export default function ResetPasswordScreen() {
     const result = await updatePassword(password);
     setBusy(false);
     if (result.error) return setError(result.error);
-    router.replace('/menu');
+    returnTo('/menu');
   };
 
   return (
