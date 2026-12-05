@@ -61,7 +61,7 @@ export function SocialButtons({ verb, onError }: SocialButtonsProps) {
     try {
       const result = await signInWithBrowser(provider === 'Google' ? 'google' : 'facebook');
       if (result.error) onError(result.error);
-      else if (!result.cancelled) router.replace('/menu');
+      else if (!result.cancelled) router.replace('/');
     } catch (err) {
       onError(err instanceof Error ? err.message : `Could not sign in with ${provider}.`);
     } finally {

@@ -80,13 +80,15 @@ export async function uploadFiles(
   uid: string,
   state: SyncState,
   items: RelicItem[],
-  strict: boolean
+  strict: boolean,
+  shouldStop: () => boolean = () => false
 ): Promise<Map<string, UploadedPaths>> {
   const uploaded = new Map<string, UploadedPaths>();
   if (!fileSyncSupported) return uploaded;
   const byId = new Map(items.map((i) => [i.id, i]));
 
   for (const [id, row] of state.items) {
+    if (shouldStop()) break;
     const item = byId.get(id);
     if (!item) continue;
     const result: UploadedPaths = {};
@@ -144,13 +146,15 @@ async function download(path: string, name: string): Promise<string | null> {
  */
 export async function downloadFiles(
   state: SyncState,
-  items: RelicItem[]
+  items: RelicItem[],
+  shouldStop: () => boolean = () => false
 ): Promise<Map<string, LocalFileUpdate>> {
   const updates = new Map<string, LocalFileUpdate>();
   if (!fileSyncSupported) return updates;
   const byId = new Map(items.map((i) => [i.id, i]));
 
   for (const [id, row] of state.items) {
+    if (shouldStop()) break;
     const item = byId.get(id);
     if (!item) continue;
     const update: LocalFileUpdate = {};

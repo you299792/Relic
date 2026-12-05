@@ -88,7 +88,14 @@ let stopWatching: (() => void) | null = null;
 let suppress = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let lastFullSync = 0;
+/** A change was made while a sync was running, so it still has to be pushed once that sync ends. */
+let changedDuringSync = false;
 let queue: Promise<unknown> = Promise.resolve();
+/** Goes up each time sync stops (log out, account switch), so work started before that knows to quit. */
+let epoch = 0;
+
+/** Thrown inside a sync that was stopped partway, to unwind without writing anything more. */
+class SyncCancelled extends Error {}
 
 /** Runs jobs one at a time, so a push never overlaps a merge. */
 function enqueue<T>(job: () => Promise<T>): Promise<T> {
@@ -97,12 +104,43 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** Like `enqueue`, but the job is skipped if sync was stopped while it waited. */
+function enqueueSync(job: () => Promise<void>): Promise<void> {
+  const mine = epoch;
+  return enqueue(async () => {
+    if (epoch === mine) await job();
+  });
+}
+
+/** A sync calls this between its steps: it quits as soon as sync has been stopped. */
+function guard() {
+  const mine = epoch;
+  const stopped = () => epoch !== mine;
+  return {
+    stopped,
+    check() {
+      if (stopped()) throw new SyncCancelled();
+    },
+  };
+}
+
+/** True when a sync would remove a large part of the account at once, which is far more likely a fault than a decision. */
+const isMassDelete = (deleting: number, total: number) => deleting >= 5 && deleting * 2 >= total;
+
 async function tracked(job: () => Promise<void>) {
   setStatus({ syncing: true });
   try {
     await job();
     setStatus({ syncing: false, error: null, lastSyncedAt: new Date().toISOString() });
+    if (changedDuringSync) {
+      changedDuringSync = false;
+      schedulePush();
+    }
   } catch (err) {
+    if (err instanceof SyncCancelled) {
+      setStatus({ syncing: false });
+      return;
+    }
     console.error('Sync failed:', err);
     setStatus({ syncing: false, error: err instanceof Error ? err.message : 'Sync failed' });
   }
@@ -307,8 +345,9 @@ const storagePathsFromBase = (serialized?: string): string[] => {
 };
 
 /** Downloads the files that items have in the cloud but not on this device. */
-async function fetchMissingFiles(final: SyncState) {
-  const updates = await downloadFiles(final, await loadItems());
+async function fetchMissingFiles(final: SyncState, run: ReturnType<typeof guard>) {
+  const updates = await downloadFiles(final, await loadItems(), run.stopped);
+  run.check();
   if (updates.size === 0) return;
   await replaceItems((current) =>
     current.map((item) => {
@@ -370,6 +409,7 @@ async function writeLocal(read: LocalData, final: SyncState) {
 
 /** Merges this device with the cloud, then sends whatever the cloud is missing. */
 async function fullSync(uid: string, strict = false) {
+  const run = guard();
   suppress = true;
   try {
     let local = await readLocal();
@@ -385,27 +425,40 @@ async function fullSync(uid: string, strict = false) {
       local = data;
     }
 
+    run.check();
     const remote = await fetchRemote();
     const base = await loadBase(uid);
+    run.check();
 
     let working = buildState(local);
     let prefer: ReadonlySet<string> = new Set();
     // The first time, the same thing saved on both sides is kept once
     if (!base) ({ state: working, prefer } = foldDuplicates(working, remote));
 
-    const final = reconcileState(working, remote, base, prefer);
+    let final = reconcileState(working, remote, base, prefer);
+
+    // Backstop: if the merge would wipe out a large part of the account, don't delete anything.
+    // Merging as if for the first time keeps everything from both sides.
+    const removing = [...remote.items.keys()].filter((id) => !final.items.has(id)).length +
+      [...remote.collections.keys()].filter((id) => !final.collections.has(id)).length;
+    if (base && isMassDelete(removing, remote.items.size + remote.collections.size)) {
+      console.warn(`Sync would have deleted ${removing} items or folders from the account. Keeping them.`);
+      final = reconcileState(working, remote, null, new Set());
+    }
 
     // Files go up before the rows that point at them
-    await uploadFiles(uid, final, local.items, strict);
+    await uploadFiles(uid, final, local.items, strict, run.stopped);
+    run.check();
 
     const diff = diffState(final, serializeState(remote));
     if (!isEmptyDiff(diff)) {
-      const removed = diff.items.deletes.flatMap((id) => storagePaths(remote.items.get(id)));
-      await pushDiff(uid, diff, removed);
+      // Stored files are only removed when the person deletes the item (see pushLocal), never as a side effect of merging
+      await pushDiff(uid, diff);
     }
+    run.check();
     await saveBase(uid, serializeState(final));
     await writeLocal(local, final);
-    await fetchMissingFiles(final);
+    await fetchMissingFiles(final, run);
     lastFullSync = Date.now();
   } finally {
     suppress = false;
@@ -414,15 +467,26 @@ async function fullSync(uid: string, strict = false) {
 
 /** Sends what changed on this device since the last sync. */
 async function pushLocal(uid: string, strict = false) {
+  const run = guard();
   const base = await loadBase(uid);
   if (!base) return fullSync(uid, strict);
   const local = await readLocal();
   const state = buildState(local);
-  const uploaded = await uploadFiles(uid, state, local.items, strict);
+  const uploaded = await uploadFiles(uid, state, local.items, strict, run.stopped);
+  run.check();
   const diff = diffState(state, base);
   if (isEmptyDiff(diff)) return;
+
+  // Deleting a big share of the account in one go is far more likely a fault than a decision: merge instead
+  const baseSize = Object.keys(base.items).length + Object.keys(base.collections).length;
+  if (isMassDelete(diff.items.deletes.length + diff.collections.deletes.length, baseSize)) {
+    console.warn('A large number of deletions was held back and merged with the account instead.');
+    return fullSync(uid, strict);
+  }
+
   const removed = diff.items.deletes.flatMap((id) => storagePathsFromBase(base.items[id]));
   await pushDiff(uid, diff, removed);
+  run.check();
   await saveBase(uid, serializeState(state));
 
   // Remember where the files went, so they aren't uploaded again
@@ -448,12 +512,17 @@ async function pushLocal(uid: string, strict = false) {
 }
 
 function schedulePush() {
-  if (suppress || !activeUser) return;
+  if (!activeUser) return;
+  if (suppress) {
+    // The running sync may have read the data before this change, so push again when it ends
+    changedDuringSync = true;
+    return;
+  }
   if (pushTimer) clearTimeout(pushTimer);
   const uid = activeUser;
   pushTimer = setTimeout(() => {
     pushTimer = null;
-    void enqueue(() => tracked(() => pushLocal(uid)));
+    void enqueueSync(() => tracked(() => pushLocal(uid)));
   }, PUSH_DELAY_MS);
 }
 
@@ -461,6 +530,7 @@ function schedulePush() {
 
 function startSync(uid: string): Promise<void> {
   stopSync();
+  changedDuringSync = false;
   activeUser = uid;
 
   const unsubscribers = [
@@ -471,14 +541,14 @@ function startSync(uid: string): Promise<void> {
   ];
   const appState = AppState.addEventListener('change', (state: AppStateStatus) => {
     if (state === 'active' && Date.now() - lastFullSync > FOREGROUND_SYNC_GAP_MS) {
-      void enqueue(() => tracked(() => fullSync(uid)));
+      void enqueueSync(() => tracked(() => fullSync(uid)));
     }
   });
   // Sync as soon as the connection comes back, so edits made offline reach the account
   let wasOnline = true;
   const unsubscribeNet = NetInfo.addEventListener((net) => {
     const online = !!net.isConnected && net.isInternetReachable !== false;
-    if (online && !wasOnline) void enqueue(() => tracked(() => fullSync(uid)));
+    if (online && !wasOnline) void enqueueSync(() => tracked(() => fullSync(uid)));
     wasOnline = online;
   });
   stopWatching = () => {
@@ -487,7 +557,7 @@ function startSync(uid: string): Promise<void> {
     unsubscribeNet();
   };
 
-  return enqueue(() => tracked(() => fullSync(uid)));
+  return enqueueSync(() => tracked(() => fullSync(uid)));
 }
 
 function stopSync() {
@@ -496,6 +566,8 @@ function stopSync() {
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = null;
   activeUser = null;
+  // Anything already running quits at its next step; anything waiting in the queue is skipped
+  epoch += 1;
 }
 
 /**
@@ -553,7 +625,7 @@ export async function disableSync(uid: string) {
 export function syncNow() {
   const uid = activeUser;
   if (!uid) return Promise.resolve();
-  return enqueue(() => tracked(() => fullSync(uid)));
+  return enqueueSync(() => tracked(() => fullSync(uid)));
 }
 
 /** True when the device holds items, folders or changes that this account's cloud copy doesn't have yet. */
@@ -585,22 +657,26 @@ export async function backupAndClear(uid: string, upload = true) {
     await AsyncStorage.setItem(flagKey(uid), '1');
   }
 
+  // Stops any sync that is running (it quits at its next step) and skips the ones waiting.
+  // The clearing then waits its turn, so a sync can never write back after it
   stopSync();
-  const itemsBefore = await loadItems();
-  suppress = true;
-  try {
-    // First: if the app is closed partway through, a later sign-in then merges instead
-    // of reading the half-empty device as "everything was deleted" and wiping the cloud
-    await AsyncStorage.removeItem(baseKey(uid));
-    await replaceItems(() => []);
-    await replaceCollections(() => []);
-    await replaceLinks(() => []);
-    await replaceGraphPositions(() => ({}));
-    await deleteLocalFiles(itemsBefore.flatMap((item) => [item.fileUri, item.image]));
-    await clearDownloadedFiles();
-  } finally {
-    suppress = false;
-  }
+  await enqueue(async () => {
+    const itemsBefore = await loadItems();
+    suppress = true;
+    try {
+      // First: if the app is closed partway through, a later sign-in then merges instead
+      // of reading the half-empty device as "everything was deleted" and wiping the cloud
+      await AsyncStorage.removeItem(baseKey(uid));
+      await replaceItems(() => []);
+      await replaceCollections(() => []);
+      await replaceLinks(() => []);
+      await replaceGraphPositions(() => ({}));
+      await deleteLocalFiles(itemsBefore.flatMap((item) => [item.fileUri, item.image]));
+      await clearDownloadedFiles();
+    } finally {
+      suppress = false;
+    }
+  });
 }
 
 /** Called on sign out. */

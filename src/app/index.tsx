@@ -12,6 +12,8 @@ import {
 import { useItems } from '../hooks/useItems';
 import { useCollections } from '../hooks/useCollections';
 import { useItemLinks } from '../hooks/useItemLinks';
+import { useAuth } from '../context/AuthContext';
+import { useSync } from '../hooks/useSync';
 import { ItemFeed, FeedStat } from '../components/items/item-feed';
 
 export default function DashboardScreen() {
@@ -19,6 +21,10 @@ export default function DashboardScreen() {
   const { items, deleteItem } = useItems();
   const { collections } = useCollections();
   const { links } = useItemLinks();
+  const { user } = useAuth();
+  const sync = useSync();
+  // The first download after signing in, while the device has nothing to show yet
+  const downloading = !!user && sync.enabled && sync.syncing && !sync.lastSyncedAt && items.length === 0;
 
   // Dynamic stats calculated from real items
   const stats = useMemo<FeedStat[]>(() => {
@@ -51,6 +57,7 @@ export default function DashboardScreen() {
       subtitle="Your personal archive"
       items={items}
       stats={stats}
+      loading={downloading}
       onDeleteItem={deleteItem}
       onAdd={() => router.push(withFrom('/item/create', '/'))}
     />
