@@ -26,7 +26,7 @@ export default function LoginScreen() {
     if (!code) return;
     sessionFromUrl(`relic://login?code=${encodeURIComponent(code)}`).then((message) => {
       if (message) setError(message);
-      else router.replace('/menu');
+      else router.replace('/');
     });
   }, [code, router]);
 
@@ -41,7 +41,7 @@ export default function LoginScreen() {
     const result = await signIn(email, password);
     setBusy(false);
     if (result.error) return setError(result.error);
-    router.replace('/menu');
+    router.replace('/');
   };
 
   return (
