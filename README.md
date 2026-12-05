@@ -11,20 +11,24 @@ Relic is **local-first**. Everything works offline and is stored on your device.
 
 - **Save anything:** links, notes, images, videos, and PDFs or other documents.
 - **Organise:** tags, nested collections, search with recent searches, grid and list views, and sorting.
+- **Manage tags:** see every tag with its item count, rename it everywhere, merge two tags, or delete one.
 - **Relationships:** link items together and explore them in an interactive force-directed graph.
 - **Trash:** deleted items can be restored before they are purged.
 - **Open files:** documents open in Google Drive or a chooser on Android and in an in-app viewer on iOS.
 - **Accounts:** email and password, Google sign-in, and password reset by email.
 - **Cloud sync:** automatic when you are online and signed in, including files and thumbnails.
+- **Light, dark and system themes:** chosen in Menu and remembered between launches.
+- **Motion:** screens slide in from the right and back out again, the add form rises from the bottom, and menus and dialogs are bottom sheets that slide up over a fading backdrop.
 - **Loading states:** skeleton loaders while items download after signing in.
+- **Help, Privacy Policy and About** screens inside the app.
 
 ## Tech stack
 
 | Area | Choice |
 | --- | --- |
 | Framework | Expo SDK 58, React Native 0.88, React 19 |
-| Navigation | Expo Router (file-based) |
-| Styling | NativeWind (Tailwind CSS) |
+| Navigation | Expo Router (file-based) with a native stack and a tab group |
+| Styling | NativeWind (Tailwind CSS), with `dark:` variants and a shared palette |
 | Local storage | AsyncStorage with an in-memory cache |
 | Backend | Supabase: Postgres, Auth, Storage, row-level security |
 | Graph | d3-force with react-native-svg |
@@ -42,6 +46,13 @@ Sync is the most involved part of the app. In short:
 - **Edits during a sync** are tracked and pushed again afterwards, so they are not lost.
 
 The code is in [`src/services/sync.ts`](src/services/sync.ts), [`src/services/sync-rows.ts`](src/services/sync-rows.ts) and [`src/services/fileSync.ts`](src/services/fileSync.ts).
+
+## How navigation works
+
+- **Root stack.** The five tabs (Home, Search, Folders, Relations, Menu) live in the `(tabs)` group, which is the base of a native stack. Every other screen, such as item details, folders, Menu pages, the graph and the sign-in screens, is pushed on top of it and has no tab bar.
+- **Transitions.** Going one level deeper slides in from the right, and going back reverses it. The add form rises from the bottom, and the graph fades in. Moving between tabs is instant.
+- **Going back.** Back controls call `goBackOr(fallback)` in [`src/utils/nav.ts`](src/utils/nav.ts), which pops the stack so the screen underneath keeps its scroll position and filters. When there is nothing to go back to, such as after a deep link, it opens the fallback screen instead.
+- **Bottom sheets.** [`BottomSheet`](src/components/ui/bottom-sheet.tsx) is shared by the sort menu, item menu, folder dialogs, logout dialog and the pickers.
 
 ## Getting started
 
@@ -97,11 +108,17 @@ Install the build on your device, then run `npx expo start --dev-client`.
 
 ```text
 src/
-  app/          Screens and routes (Expo Router)
+  app/
+    (tabs)/     Home, Search, Folders, Relations and Menu
+    (auth)/     Sign in, register and password screens
+    item/       Item details and the add or edit form
+    collection/ A folder and its subfolders
+    ...         Graph, Trash, Manage Tags, Help, Privacy and About
   components/   UI components (items, auth, graph, shared)
+  constants/    Colour palette and app config
   context/      Auth context
-  hooks/        useItems, useCollections, useSync and others
-  services/     Sync engine, file sync, file system helpers, scraping
+  hooks/        useItems, useCollections, useSync, useThemeMode and others
+  services/     Sync engine, file sync, file system helpers, tags, scraping
   utils/        Supabase client, auth links, navigation helpers
   types/        Shared TypeScript models
 supabase/
@@ -122,7 +139,10 @@ npx tsc --noEmit     # type-check
 
 - No realtime sync. Devices catch up on the next sync, and the last writer wins.
 - Files larger than 50 MB are not synced.
-- A few Menu rows are placeholders.
+- Developed and tested mainly on Android. The iOS document viewer and the picker handling are written but not yet verified on a device.
+- The launch splash screen is light in both themes.
+- The web build is not themed for dark mode and is not a supported target.
+- There is no export or import. Cloud sync is the backup, so an archive kept without an account exists only on the device.
 
 ## License
 
