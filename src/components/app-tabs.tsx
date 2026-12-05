@@ -66,7 +66,7 @@ function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: L
 export default function AppTabs() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isTabBarHidden = ['/item', '/graph', '/trash', '/help', '/privacy', '/about', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
+  const isTabBarHidden = ['/item', '/graph', '/trash', '/help', '/privacy', '/about', '/tags', '/login', '/register', '/forgot-password', '/reset-password'].some((path) =>
     pathname.startsWith(path)
   );
 
@@ -128,6 +128,7 @@ export default function AppTabs() {
           <TabTrigger name="help" href="/help" style={styles.hiddenTrigger} />
           <TabTrigger name="privacy" href="/privacy" style={styles.hiddenTrigger} />
           <TabTrigger name="about" href="/about" style={styles.hiddenTrigger} />
+          <TabTrigger name="tags" href="/tags" style={styles.hiddenTrigger} />
           <TabTrigger name="(auth)" href="/login" style={styles.hiddenTrigger} />
         </Animated.View>
       </TabList>
