@@ -88,6 +88,8 @@ let stopWatching: (() => void) | null = null;
 let suppress = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let lastFullSync = 0;
+/** A change was made while a sync was running, so it still has to be pushed once that sync ends. */
+let changedDuringSync = false;
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Runs jobs one at a time, so a push never overlaps a merge. */
@@ -102,6 +104,10 @@ async function tracked(job: () => Promise<void>) {
   try {
     await job();
     setStatus({ syncing: false, error: null, lastSyncedAt: new Date().toISOString() });
+    if (changedDuringSync) {
+      changedDuringSync = false;
+      schedulePush();
+    }
   } catch (err) {
     console.error('Sync failed:', err);
     setStatus({ syncing: false, error: err instanceof Error ? err.message : 'Sync failed' });
@@ -448,7 +454,12 @@ async function pushLocal(uid: string, strict = false) {
 }
 
 function schedulePush() {
-  if (suppress || !activeUser) return;
+  if (!activeUser) return;
+  if (suppress) {
+    // The running sync may have read the data before this change, so push again when it ends
+    changedDuringSync = true;
+    return;
+  }
   if (pushTimer) clearTimeout(pushTimer);
   const uid = activeUser;
   pushTimer = setTimeout(() => {
@@ -461,6 +472,7 @@ function schedulePush() {
 
 function startSync(uid: string): Promise<void> {
   stopSync();
+  changedDuringSync = false;
   activeUser = uid;
 
   const unsubscribers = [
