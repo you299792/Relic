@@ -5,8 +5,6 @@ import { signInWithBrowser } from '../../utils/auth-link';
 
 import Svg, { Path } from 'react-native-svg';
 
-export type SocialProvider = 'Google' | 'Facebook';
-
 function GoogleLogo() {
   return (
     <Svg width={20} height={20} viewBox="0 0 48 48">
@@ -30,22 +28,6 @@ function GoogleLogo() {
   );
 }
 
-function FacebookMark() {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24">
-      <Path
-        fill="#1877F2"
-        d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
-      />
-    </Svg>
-  );
-}
-
-const PROVIDERS: { name: SocialProvider; Mark: () => React.JSX.Element; comingSoon?: boolean }[] = [
-  { name: 'Google', Mark: GoogleLogo },
-  { name: 'Facebook', Mark: FacebookMark, comingSoon: true },
-];
-
 interface SocialButtonsProps {
   verb: 'Sign in' | 'Sign up';
   onError: (message: string) => void;
@@ -55,15 +37,15 @@ export function SocialButtons({ verb, onError }: SocialButtonsProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
-  const onPress = async (provider: SocialProvider) => {
+  const onPress = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const result = await signInWithBrowser(provider === 'Google' ? 'google' : 'facebook');
+      const result = await signInWithBrowser('google');
       if (result.error) onError(result.error);
       else if (!result.cancelled) router.replace('/');
     } catch (err) {
-      onError(err instanceof Error ? err.message : `Could not sign in with ${provider}.`);
+      onError(err instanceof Error ? err.message : 'Could not sign in with Google.');
     } finally {
       setBusy(false);
     }
@@ -77,34 +59,24 @@ export function SocialButtons({ verb, onError }: SocialButtonsProps) {
         <View className="flex-1 h-px bg-slate-200" />
       </View>
 
-      <View className="gap-3">
-        {PROVIDERS.map(({ name, Mark, comingSoon }) => (
-          <TouchableOpacity
-            key={name}
-            onPress={() => void onPress(name)}
-            disabled={busy || comingSoon}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel={comingSoon ? `${verb} with ${name}, coming soon` : `${verb} with ${name}`}
-            accessibilityState={{ disabled: busy || !!comingSoon }}
-            className={`flex-row items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-3.5 rounded-2xl ${
-              busy || comingSoon ? 'opacity-60' : ''
-            }`}
-          >
-            <View className="w-7 items-center justify-center">
-              <Mark />
-            </View>
-            <Text className="text-slate-700 dark:text-slate-200 text-[15px] font-semibold ml-2">
-              {verb} with {name}
-            </Text>
-            {comingSoon && (
-              <View className="bg-slate-100 dark:bg-slate-800 rounded-full px-2 py-0.5 ml-2">
-                <Text className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wide">Soon</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        ))}
-      </View>
+      <TouchableOpacity
+        onPress={() => void onPress()}
+        disabled={busy}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`${verb} with Google`}
+        accessibilityState={{ disabled: busy }}
+        className={`flex-row items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-3.5 rounded-2xl ${
+          busy ? 'opacity-60' : ''
+        }`}
+      >
+        <View className="w-7 items-center justify-center">
+          <GoogleLogo />
+        </View>
+        <Text className="text-slate-700 dark:text-slate-200 text-[15px] font-semibold ml-2">
+          {verb} with Google
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }

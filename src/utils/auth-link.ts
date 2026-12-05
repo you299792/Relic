@@ -58,7 +58,7 @@ export async function sessionFromUrl(url: string): Promise<string | null> {
 
 /** Opens the provider's sign-in page in a browser window and waits for it to come back to the app. */
 export async function signInWithBrowser(
-  provider: 'google' | 'facebook'
+  provider: 'google'
 ): Promise<{ error: string | null; cancelled: boolean }> {
   const redirectTo = authRedirectUrl('login');
   const { data, error } = await supabase.auth.signInWithOAuth({

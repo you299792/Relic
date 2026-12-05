@@ -16,7 +16,7 @@ export default function LoginScreen() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { signIn } = useAuth();
-  // Google and Facebook send the browser back to this screen with a one-time code
+  // Google sends the browser back to this screen with a one-time code
   const { code, error_description: linkError } = useLocalSearchParams<{
     code?: string;
     error_description?: string;

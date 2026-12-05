@@ -121,7 +121,6 @@ npx tsc --noEmit     # type-check
 ## Known limitations
 
 - No realtime sync. Devices catch up on the next sync, and the last writer wins.
-- Facebook sign-in is shown as "coming soon".
 - Files larger than 50 MB are not synced.
 - A few Menu rows are placeholders.
 
