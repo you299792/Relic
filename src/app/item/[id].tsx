@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter, type Href } from 'expo-router';
 import {
   ArrowLeft,
   ExternalLink,
@@ -26,7 +26,10 @@ import {
 } from 'lucide-react-native';
 import { useItems } from '../../hooks/useItems';
 import { useCollections } from '../../hooks/useCollections';
-import { RelicItem } from '../../types/models';
+import { DuplicateCheckResult, RelicItem } from '../../types/models';
+import { checkDuplicateItem } from '../../services/duplicate';
+import { confirmDestructive } from '../../utils/confirm';
+import { DuplicateAlertModal } from '../../components/items/duplicate-alert-modal';
 import { ItemMenu } from '../../components/items/item-menu';
 import { ItemVideoPlayer } from '../../components/items/video-player';
 import { RelatedItems } from '../../components/items/related-items';
@@ -36,6 +39,7 @@ import { getTypeMeta } from '../../components/items/type-meta';
 import { useItemLinks } from '../../hooks/useItemLinks';
 import { goBackOr, withFrom } from '../../utils/nav';
 import { formatSavedAt } from '../../utils/date';
+import { deriveLinkMeta, toWebUrl } from '../../utils/url';
 import { DocumentViewer } from '../../components/items/document-viewer';
 import { fileSyncSupported, openLocalFile, openOnAndroid } from '../../services/fileSystem';
 import { usePalette } from '../../hooks/usePalette';
@@ -76,6 +80,39 @@ export default function ItemDetailScreen() {
   const [urlDraft, setUrlDraft] = useState(startInEdit ? item!.url ?? '' : '');
   const [noteDraft, setNoteDraft] = useState(startInEdit ? item!.note ?? '' : '');
   const [tagsDraft, setTagsDraft] = useState(startInEdit ? (item!.tags ?? []).join(', ') : '');
+
+  // Opened with ?edit=1 before the saved items had loaded: start editing once the item arrives.
+  // Only once, so cancelling doesn't put the person straight back into editing.
+  const handledEditParam = useRef(startInEdit);
+  useEffect(() => {
+    if (handledEditParam.current || edit !== '1' || !item) return;
+    handledEditParam.current = true;
+    setTitleDraft(item.title);
+    setUrlDraft(item.url ?? '');
+    setNoteDraft(item.note ?? '');
+    setTagsDraft((item.tags ?? []).join(', '));
+    setIsEditing(true);
+  }, [edit, item]);
+
+  // Something typed that isn't saved yet
+  const isDirty =
+    isEditing &&
+    !!item &&
+    (titleDraft !== item.title ||
+      (item.category === 'link' && urlDraft !== (item.url ?? '')) ||
+      noteDraft !== (item.note ?? '') ||
+      tagsDraft !== (item.tags ?? []).join(', '));
+
+  // Leaving by any route (back button, swipe, Android back) asks first while there are unsaved edits
+  const [leaving, setLeaving] = useState(false);
+  usePreventRemove(isDirty && !leaving, ({ repeat }) => {
+    confirmDestructive('Discard changes?', 'Your edits to this item will be lost.', 'Discard', () => {
+      setLeaving(true);
+      repeat();
+    });
+  });
+
+  const [duplicate, setDuplicate] = useState<DuplicateCheckResult | null>(null);
 
   if (!item) {
     return (
@@ -135,7 +172,14 @@ export default function ItemDetailScreen() {
     setIsEditing(true);
   };
 
-  const handleSave = async () => {
+  const cancelEditing = () => {
+    if (!isDirty) return setIsEditing(false);
+    confirmDestructive('Discard changes?', 'Your edits to this item will be lost.', 'Discard', () =>
+      setIsEditing(false)
+    );
+  };
+
+  const handleSave = async (allowDuplicate = false) => {
     if (!titleDraft.trim()) {
       Alert.alert('Missing Title', 'Title cannot be empty.');
       return;
@@ -144,16 +188,59 @@ export default function ItemDetailScreen() {
       Alert.alert('Missing URL', 'Please enter a URL for this link.');
       return;
     }
-    const tags = tagsDraft
-      .split(',')
-      .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
-      .filter((t) => t.length > 0);
+    // "example.com" becomes "https://example.com"; anything that isn't a link is refused
+    let url = item.url;
+    let linkMeta: Partial<Pick<RelicItem, 'source' | 'type'>> = {};
+    if (item.category === 'link') {
+      const webUrl = toWebUrl(urlDraft);
+      if (!webUrl) {
+        Alert.alert('Invalid URL', 'Enter a valid link, like https://example.com.');
+        return;
+      }
+      url = webUrl;
+      // A new address means a new site name and type
+      if (webUrl !== item.url) linkMeta = deriveLinkMeta(webUrl);
+    }
+
+    const tags = [
+      ...new Set(
+        tagsDraft
+          .split(',')
+          .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
+          .filter((t) => t.length > 0)
+      ),
+    ];
+
+    // Only what was changed is compared, so an item that already shares something with another
+    // one isn't flagged when someone just fixes a tag
+    if (!allowDuplicate) {
+      const titleChanged = titleDraft.trim() !== item.title;
+      const urlChanged = item.category === 'link' && url !== item.url;
+      const noteChanged = noteDraft.trim() !== (item.note ?? '');
+      if (titleChanged || urlChanged || noteChanged) {
+        const others = items.filter((i) => i.id !== item.id);
+        const result = checkDuplicateItem(
+          {
+            category: item.category,
+            title: titleChanged ? titleDraft.trim() : '',
+            url: urlChanged ? url : undefined,
+            note: noteChanged ? noteDraft.trim() : undefined,
+          },
+          others
+        );
+        if (result.isDuplicate) {
+          setDuplicate(result);
+          return;
+        }
+      }
+    }
 
     await updateItem(item.id, {
       title: titleDraft.trim(),
-      url: item.category === 'link' ? urlDraft.trim() : item.url,
+      url,
       note: noteDraft.trim() || undefined,
       tags,
+      ...linkMeta,
     });
     setIsEditing(false);
   };
@@ -215,7 +302,7 @@ export default function ItemDetailScreen() {
         {isEditing ? (
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
-              onPress={() => setIsEditing(false)}
+              onPress={cancelEditing}
               activeOpacity={0.7}
               className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
               style={softShadow}
@@ -223,7 +310,7 @@ export default function ItemDetailScreen() {
               <X size={18} color="#64748B" />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={handleSave}
+              onPress={() => handleSave()}
               activeOpacity={0.7}
               className="bg-indigo-600 w-11 h-11 rounded-full items-center justify-center"
             >
@@ -235,6 +322,8 @@ export default function ItemDetailScreen() {
             title={item.title}
             onEdit={startEditing}
             onDelete={handleDelete}
+            folderId={item.collectionId}
+            onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
             className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
             style={softShadow}
             iconColor={colors.iconStrong}
@@ -467,6 +556,21 @@ export default function ItemDetailScreen() {
         )}
       </ScrollView>
       </KeyboardAvoidingView>
+
+      <DuplicateAlertModal
+        visible={!!duplicate}
+        reason={duplicate?.reason}
+        matchedItem={duplicate?.matchedItem}
+        onDismiss={() => setDuplicate(null)}
+        onSaveAnyway={() => {
+          setDuplicate(null);
+          void handleSave(true);
+        }}
+        onViewExisting={(existing) => {
+          setDuplicate(null);
+          router.push(withFrom(`/item/${existing.id}`, origin));
+        }}
+      />
 
       <LinkPickerModal
         visible={isPickerVisible}

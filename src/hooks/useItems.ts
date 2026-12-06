@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Alert, Platform } from 'react-native';
 import { RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
 import { checkDuplicateItem } from '../services/duplicate';
 import { isDeleted } from '../utils/trash';
 import { uuid } from '../utils/uuid';
+import { deriveLinkMeta, toWebUrl } from '../utils/url';
 
 const STORAGE_KEY = '@relic_items_archive_v1';
 
@@ -58,7 +60,25 @@ async function apply(change: (all: RelicItem[]) => RelicItem[]) {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   } catch (err) {
     console.error('Failed to persist items:', err);
+    warnSaveFailed();
   }
+}
+
+let saveWarningShown = false;
+
+/** Tells the person a change is on screen but didn't reach this device's storage. Once per session, so a run of failures isn't a run of alerts. */
+function warnSaveFailed() {
+  if (saveWarningShown) return;
+  saveWarningShown = true;
+  const title = 'Could not save changes';
+  const message =
+    'Your latest change is showing, but it could not be saved to this device and may be lost when the app closes. Free up some storage and try again.';
+  if (Platform.OS === 'web') {
+    globalThis.alert?.(`${title}\n\n${message}`);
+    saveWarningShown = false;
+  } else Alert.alert(title, message, [{ text: 'OK', onPress: () => { saveWarningShown = false; } }], {
+    onDismiss: () => { saveWarningShown = false; },
+  });
 }
 
 /**
@@ -206,6 +226,13 @@ export function useItems() {
       item?: RelicItem;
       error?: string;
     }> => {
+      // Links are stored as full web addresses ("example.com" becomes "https://example.com")
+      if (data.category === 'link' && data.url) {
+        const webUrl = toWebUrl(data.url);
+        if (!webUrl) return { success: false, error: 'Enter a valid link, like https://example.com.' };
+        data = { ...data, url: webUrl };
+      }
+
       let saved: RelicItem[];
       try {
         saved = await loadItems();
@@ -242,7 +269,7 @@ export function useItems() {
           resolvedType = 'file';
         }
       } else {
-        resolvedType = data.url?.includes('medium') || data.url?.includes('dev.to') ? 'article' : 'website';
+        resolvedType = data.url ? deriveLinkMeta(data.url).type : 'website';
       }
 
       const newItem: RelicItem = {
@@ -250,7 +277,7 @@ export function useItems() {
         type: resolvedType,
         category: data.category,
         title: data.title.trim(),
-        source: data.source || (data.category === 'link' ? (data.url ? new URL(data.url).hostname.replace('www.', '') : 'Web') : data.category === 'note' ? 'Quick Note' : 'Local File'),
+        source: data.source || (data.category === 'link' ? (data.url ? deriveLinkMeta(data.url).source : 'Web') : data.category === 'note' ? 'Quick Note' : 'Local File'),
         url: data.url,
         note: data.note,
         image: data.image || null,
@@ -284,7 +311,7 @@ export function useItems() {
   const updateItem = useCallback(
     (
       id: string,
-      changes: Partial<Pick<RelicItem, 'title' | 'url' | 'note' | 'tags' | 'source'>>
+      changes: Partial<Pick<RelicItem, 'title' | 'url' | 'note' | 'tags' | 'source' | 'type' | 'collectionId'>>
     ) => patchItem(id, changes),
     []
   );
