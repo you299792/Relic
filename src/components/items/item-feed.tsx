@@ -195,7 +195,7 @@ export function ItemFeed({
   const onTabBarScroll = useTabBarScroll();
   const deleteItem = onDeleteItem;
   // All items, not just this feed's: a card can be linked to an item in another folder
-  const { items: allItems } = useItems();
+  const { items: allItems, updateItem } = useItems();
   const { getRelatedIds } = useItemLinks();
   const existingIds = new Set(allItems.map((i) => i.id));
   const relationCount = (id: string) => getRelatedIds(id).filter((r) => existingIds.has(r)).length;
@@ -308,6 +308,8 @@ export function ItemFeed({
             title={item.title}
             onEdit={() => router.push(withFrom(`/item/${item.id}`, pathname, { edit: '1' }))}
             onDelete={() => deleteItem(item.id)}
+            folderId={item.collectionId}
+            onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
             className="w-7 h-7 rounded-full items-center justify-center"
           />
         </View>
@@ -363,6 +365,8 @@ export function ItemFeed({
               title={item.title}
               onEdit={() => router.push(withFrom(`/item/${item.id}`, pathname, { edit: '1' }))}
               onDelete={() => deleteItem(item.id)}
+              folderId={item.collectionId}
+              onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
               className="w-8 h-8 rounded-full items-center justify-center"
             />
           </View>

@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
-import { MoreVertical, Pencil, Trash2 } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import { Dimensions, ScrollView, View, Text, TouchableOpacity } from 'react-native';
+import { Check, ChevronLeft, Folder, FolderInput, MoreVertical, Pencil, Trash2 } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
+import { useCollections } from '../../hooks/useCollections';
+import { Collection } from '../../types/models';
 import { BottomSheet } from '../ui/bottom-sheet';
 
 interface ItemMenuProps {
   title: string;
   onEdit: () => void;
   onDelete: () => void | Promise<void>;
+  /** The item's folder. Together with `onMoveToFolder`, this adds "Move to folder" to the menu. */
+  folderId?: string | null;
+  /** Called with the chosen folder's id, or null for "No folder". */
+  onMoveToFolder?: (folderId: string | null) => void | Promise<void>;
   className?: string;
   style?: object;
   iconColor?: string;
@@ -17,6 +23,8 @@ export function ItemMenu({
   title,
   onEdit,
   onDelete,
+  folderId,
+  onMoveToFolder,
   className = 'bg-white/90 dark:bg-slate-900/90 w-9 h-9 rounded-full items-center justify-center',
   style,
   iconColor,
@@ -25,6 +33,7 @@ export function ItemMenu({
   const menuIconColor = iconColor ?? colors.icon;
   const [visible, setVisible] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [choosingFolder, setChoosingFolder] = useState(false);
 
   // Closing leaves the content as it is while the sheet slides away; opening starts fresh
   const close = () => setVisible(false);
@@ -35,6 +44,7 @@ export function ItemMenu({
         onPress={(e) => {
           e?.stopPropagation?.();
           setConfirming(false);
+          setChoosingFolder(false);
           setVisible(true);
         }}
         hitSlop={8}
@@ -73,6 +83,15 @@ export function ItemMenu({
                   </TouchableOpacity>
                 </View>
               </>
+            ) : choosingFolder && onMoveToFolder ? (
+              <FolderList
+                currentId={folderId ?? null}
+                onBack={() => setChoosingFolder(false)}
+                onSelect={async (id) => {
+                  close();
+                  if (id !== (folderId ?? null)) await onMoveToFolder(id);
+                }}
+              />
             ) : (
               <>
                 <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-3" numberOfLines={1}>
@@ -91,6 +110,18 @@ export function ItemMenu({
                   </View>
                   <Text className="text-slate-800 dark:text-slate-100 text-base font-semibold">Edit</Text>
                 </TouchableOpacity>
+                {onMoveToFolder && (
+                  <TouchableOpacity
+                    onPress={() => setChoosingFolder(true)}
+                    activeOpacity={0.7}
+                    className="flex-row items-center gap-3 py-3.5"
+                  >
+                    <View className="bg-indigo-50 dark:bg-indigo-950 w-10 h-10 rounded-full items-center justify-center">
+                      <FolderInput size={18} color="#4F46E5" />
+                    </View>
+                    <Text className="text-slate-800 dark:text-slate-100 text-base font-semibold">Move to folder</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   onPress={() => setConfirming(true)}
                   activeOpacity={0.7}
@@ -105,5 +136,115 @@ export function ItemMenu({
             )}
       </BottomSheet>
     </>
+  );
+}
+
+/** Folders as a flat list in tree order (a folder, then its subfolders), each with its nesting depth. */
+function folderRows(folders: Collection[]): { folder: Collection; depth: number }[] {
+  const ids = new Set(folders.map((f) => f.id));
+  const byParent = new Map<string | null, Collection[]>();
+  for (const folder of folders) {
+    // A folder whose parent isn't in the list (deleted, say) is shown at the top level
+    const key = folder.parentId && ids.has(folder.parentId) ? folder.parentId : null;
+    byParent.set(key, [...(byParent.get(key) ?? []), folder]);
+  }
+  const rows: { folder: Collection; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (parent: string | null, depth: number) => {
+    const children = (byParent.get(parent) ?? []).sort((a, b) => a.name.localeCompare(b.name));
+    for (const folder of children) {
+      if (seen.has(folder.id)) continue;
+      seen.add(folder.id);
+      rows.push({ folder, depth });
+      walk(folder.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return rows;
+}
+
+/** The "Move to folder" view of the menu. Only mounted while the sheet is open. */
+function FolderList({
+  currentId,
+  onBack,
+  onSelect,
+}: {
+  currentId: string | null;
+  onBack: () => void;
+  onSelect: (folderId: string | null) => void;
+}) {
+  const { collections } = useCollections();
+  const rows = useMemo(() => folderRows(collections), [collections]);
+  // An item whose folder was deleted counts as having no folder
+  const selectedId = rows.some((r) => r.folder.id === currentId) ? currentId : null;
+
+  return (
+    <>
+      <View className="flex-row items-center mb-2">
+        <TouchableOpacity onPress={onBack} accessibilityLabel="Back" hitSlop={8} className="p-1.5 -ml-1.5 mr-1">
+          <ChevronLeft size={20} color="#64748B" />
+        </TouchableOpacity>
+        <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest">
+          MOVE TO FOLDER
+        </Text>
+      </View>
+      <ScrollView
+        style={{ maxHeight: Dimensions.get('window').height * 0.5 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <FolderOption label="No folder" selected={selectedId === null} onPress={() => onSelect(null)} />
+        {rows.map(({ folder, depth }) => (
+          <FolderOption
+            key={folder.id}
+            label={folder.name}
+            color={folder.color}
+            depth={depth}
+            selected={folder.id === selectedId}
+            onPress={() => onSelect(folder.id)}
+          />
+        ))}
+        {rows.length === 0 && (
+          <Text className="text-slate-500 dark:text-slate-400 text-sm text-center mt-4 mb-2">
+            No folders yet. Create one from the Folders tab.
+          </Text>
+        )}
+      </ScrollView>
+    </>
+  );
+}
+
+function FolderOption({
+  label,
+  color,
+  depth = 0,
+  selected,
+  onPress,
+}: {
+  label: string;
+  color?: string;
+  depth?: number;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className="flex-row items-center gap-3 py-3"
+      style={{ paddingLeft: depth * 20 }}
+    >
+      <View
+        className="w-10 h-10 rounded-full items-center justify-center"
+        style={{ backgroundColor: color ? `${color}1A` : '#F1F5F9' }}
+      >
+        <Folder size={18} color={color ?? '#64748B'} fill={color ?? 'transparent'} />
+      </View>
+      <Text className="flex-1 text-slate-800 dark:text-slate-100 text-base font-semibold" numberOfLines={1}>
+        {label}
+      </Text>
+      {selected && <Check size={18} color="#4F46E5" />}
+    </TouchableOpacity>
   );
 }
