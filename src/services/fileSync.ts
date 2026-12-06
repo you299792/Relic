@@ -1,7 +1,7 @@
 /** Uploads and downloads the files and thumbnails attached to items. */
 import { supabase } from '../utils/supabase';
 import type { Attachment, RelicItem } from '../types/models';
-import { getAttachments } from '../utils/attachments';
+import { MAX_FILE_BYTES, getAttachments } from '../utils/attachments';
 import {
   fileSyncSupported,
   isRemoteUri,
@@ -14,7 +14,7 @@ import type { SyncState } from './sync-rows';
 
 const BUCKET = 'item-files';
 /** Supabase's default limit for one upload. */
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = MAX_FILE_BYTES;
 const SIGNED_URL_SECONDS = 600;
 const REMOVE_CHUNK = 100;
 

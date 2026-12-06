@@ -2,7 +2,15 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Platform } from 'react-native';
 import { Attachment, RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
-import { AttachmentInput, MAX_ATTACHMENTS, fileFields, toAttachments } from '../utils/attachments';
+import {
+  AttachmentInput,
+  MAX_ATTACHMENTS,
+  MAX_FILE_BYTES,
+  fileFields,
+  formatBytes,
+  isTooLarge,
+  toAttachments,
+} from '../utils/attachments';
 import { checkDuplicateItem } from '../services/duplicate';
 import { isDeleted } from '../utils/trash';
 import { uuid } from '../utils/uuid';
@@ -241,6 +249,10 @@ export function useItems() {
       if (data.category === 'file' && data.files && data.files.length > 0) {
         if (data.files.length > MAX_ATTACHMENTS) {
           return { success: false, error: `An item can hold up to ${MAX_ATTACHMENTS} files.` };
+        }
+        const tooLarge = data.files.find((f) => isTooLarge(f.size));
+        if (tooLarge) {
+          return { success: false, error: `"${tooLarge.name}" is larger than ${formatBytes(MAX_FILE_BYTES)}, which is the most a file can be.` };
         }
         attachments = toAttachments(data.files);
         const { fileUri, fileName, fileSize, mimeType } = fileFields(attachments);

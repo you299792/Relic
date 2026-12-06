@@ -4,6 +4,12 @@ import { uuid } from './uuid';
 /** The most files one item can hold. */
 export const MAX_ATTACHMENTS = 10;
 
+/** The biggest single file an item can hold: the most the cloud storage accepts in one upload. */
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+/** True when a file is over the limit. An unknown size isn't treated as too big. */
+export const isTooLarge = (size?: number | null): boolean => !!size && size > MAX_FILE_BYTES;
+
 export interface AttachmentInput {
   id?: string;
   uri: string;
