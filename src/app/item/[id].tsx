@@ -322,6 +322,8 @@ export default function ItemDetailScreen() {
             title={item.title}
             onEdit={startEditing}
             onDelete={handleDelete}
+            folderId={item.collectionId}
+            onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
             className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
             style={softShadow}
             iconColor={colors.iconStrong}

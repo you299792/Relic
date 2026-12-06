@@ -311,7 +311,7 @@ export function useItems() {
   const updateItem = useCallback(
     (
       id: string,
-      changes: Partial<Pick<RelicItem, 'title' | 'url' | 'note' | 'tags' | 'source' | 'type'>>
+      changes: Partial<Pick<RelicItem, 'title' | 'url' | 'note' | 'tags' | 'source' | 'type' | 'collectionId'>>
     ) => patchItem(id, changes),
     []
   );
