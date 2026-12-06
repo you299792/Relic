@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Platform } from 'react-native';
-import { RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
+import { Attachment, RelicItem, DuplicateCheckResult, ItemCategory } from '../types/models';
+import { AttachmentInput, MAX_ATTACHMENTS, fileFields, toAttachments } from '../utils/attachments';
 import { checkDuplicateItem } from '../services/duplicate';
 import { isDeleted } from '../utils/trash';
 import { uuid } from '../utils/uuid';
@@ -216,6 +217,8 @@ export function useItems() {
         fileName?: string | null;
         fileSize?: number | null;
         mimeType?: string | null;
+        /** All the files of a file item. The single-file fields above are taken from the first one. */
+        files?: AttachmentInput[];
         tags?: string[];
         collectionId?: string | null;
       },
@@ -233,6 +236,17 @@ export function useItems() {
         data = { ...data, url: webUrl };
       }
 
+      // A file item can hold several files; the single-file fields follow the first
+      let attachments: Attachment[] | undefined;
+      if (data.category === 'file' && data.files && data.files.length > 0) {
+        if (data.files.length > MAX_ATTACHMENTS) {
+          return { success: false, error: `An item can hold up to ${MAX_ATTACHMENTS} files.` };
+        }
+        attachments = toAttachments(data.files);
+        const { fileUri, fileName, fileSize, mimeType } = fileFields(attachments);
+        data = { ...data, fileUri, fileName, fileSize, mimeType };
+      }
+
       let saved: RelicItem[];
       try {
         saved = await loadItems();
@@ -243,16 +257,20 @@ export function useItems() {
 
       if (!options.allowDuplicate) {
         // Something in Recently Deleted doesn't count as a duplicate
-        const duplicateResult = checkDuplicateItem(
-          data,
-          saved.filter((item) => !isDeleted(item))
-        );
-        if (duplicateResult.isDuplicate) {
-          return {
-            success: false,
-            duplicate: duplicateResult,
-            error: duplicateResult.reason,
-          };
+        const live = saved.filter((item) => !isDeleted(item));
+        // Each file is checked, not just the first
+        const candidates = attachments
+          ? attachments.map((a) => ({ ...data, fileName: a.name, fileSize: a.size }))
+          : [data];
+        for (const candidate of candidates) {
+          const duplicateResult = checkDuplicateItem(candidate, live);
+          if (duplicateResult.isDuplicate) {
+            return {
+              success: false,
+              duplicate: duplicateResult,
+              error: duplicateResult.reason,
+            };
+          }
         }
       }
 
@@ -282,6 +300,7 @@ export function useItems() {
         note: data.note,
         image: data.image || null,
         imgHeight: data.image ? 'h-56' : 'h-0',
+        ...(attachments ? { attachments } : {}),
         fileUri: data.fileUri || null,
         fileName: data.fileName || null,
         fileSize: data.fileSize || null,
@@ -311,7 +330,7 @@ export function useItems() {
   const updateItem = useCallback(
     (
       id: string,
-      changes: Partial<Pick<RelicItem, 'title' | 'url' | 'note' | 'tags' | 'source' | 'type' | 'collectionId'>>
+      changes: Partial<Omit<RelicItem, 'id' | 'createdAt'>>
     ) => patchItem(id, changes),
     []
   );

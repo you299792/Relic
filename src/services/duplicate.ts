@@ -1,4 +1,5 @@
 import { DuplicateCheckResult, RelicItem } from '../types/models';
+import { getAttachments } from '../utils/attachments';
 
 /**
  * Normalizes a URL for comparison:
@@ -99,24 +100,23 @@ export function checkDuplicateItem(
     // 3. Local File Duplicate Detection
     if (candidate.category === 'file') {
       const candFileName = candidate.fileName?.trim().toLowerCase();
-      const existFileName = existing.fileName?.trim().toLowerCase();
+      // Any of the item's files can match, not just the first
+      const sameName = candFileName
+        ? getAttachments(existing).find((a) => a.name.trim().toLowerCase() === candFileName)
+        : undefined;
 
-      if (candFileName && existFileName && candFileName === existFileName) {
-        if (
-          candidate.fileSize &&
-          existing.fileSize &&
-          candidate.fileSize === existing.fileSize
-        ) {
+      if (sameName) {
+        if (candidate.fileSize && sameName.size && candidate.fileSize === sameName.size) {
           return {
             isDuplicate: true,
             matchedItem: existing,
-            reason: `A file with name "${existing.fileName}" and same size already exists ("${existing.title}").`,
+            reason: `A file with name "${sameName.name}" and same size already exists ("${existing.title}").`,
           };
         }
         return {
           isDuplicate: true,
           matchedItem: existing,
-          reason: `A file named "${existing.fileName}" has already been added ("${existing.title}").`,
+          reason: `A file named "${sameName.name}" has already been added ("${existing.title}").`,
         };
       }
 

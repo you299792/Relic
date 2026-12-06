@@ -1,5 +1,6 @@
 /** Searching the user's saved items. */
 import { RelicItem } from '../types/models';
+import { attachmentNames } from './attachments';
 
 export const SEARCH_FILTERS = ['All', 'Articles', 'Images', 'Notes', 'Links'] as const;
 export type SearchFilter = (typeof SEARCH_FILTERS)[number];
@@ -51,7 +52,7 @@ export function searchItems(
     const title = item.title.toLowerCase();
     const folder = item.collectionId ? folderNames.get(item.collectionId) : undefined;
     // Joined with a line break, which no term contains, so a word can't span two fields
-    const text = [title, item.note, item.url, item.source, item.fileName, folder, ...(item.tags ?? [])]
+    const text = [title, item.note, item.url, item.source, ...attachmentNames(item), folder, ...(item.tags ?? [])]
       .filter(Boolean)
       .join('\n')
       .toLowerCase();

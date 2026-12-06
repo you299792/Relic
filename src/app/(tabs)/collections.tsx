@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, TextInput } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { withFrom } from '../../utils/nav';
+import { attachmentNames } from '../../utils/attachments';
 import { useItems } from '../../hooks/useItems';
 import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import { useCollections, COLLECTION_COLORS } from '../../hooks/useCollections';
@@ -48,7 +49,7 @@ export default function CollectionsScreen() {
     : items
         .filter((i) => i.collectionId && collections.some((c) => c.id === i.collectionId))
         .filter((i) =>
-          [i.title, i.note, i.url, i.fileName, i.source, ...(i.tags ?? [])]
+          [i.title, i.note, i.url, ...attachmentNames(i), i.source, ...(i.tags ?? [])]
             .filter(Boolean)
             .some((f) => String(f).toLowerCase().includes(q))
         );

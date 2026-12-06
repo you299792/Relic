@@ -6,11 +6,8 @@ import {
   Image,
   StyleSheet,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImagePicker from 'expo-image-picker';
-import { persistPickedFile } from '../../services/fileSystem';
+import { noticeIfTrimmed, pickDocuments, pickMedia } from '../../services/pickFiles';
 import {
   FileText,
   Upload,
@@ -19,12 +16,14 @@ import {
   FileCode,
   Music,
   X,
-  RefreshCw,
 } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
+import { MAX_ATTACHMENTS, formatBytes } from '../../utils/attachments';
 import type { Palette } from '../../constants/palette';
 
 export interface SelectedFileInfo {
+  /** Set for a file the item already has, so it keeps its identity when saved again. */
+  id?: string;
   uri: string;
   name: string;
   size?: number | null;
@@ -32,113 +31,67 @@ export interface SelectedFileInfo {
 }
 
 interface FilePickerProps {
-  file: SelectedFileInfo | null;
-  onFileSelected: (file: SelectedFileInfo | null) => void;
+  files: SelectedFileInfo[];
+  onFilesChange: (files: SelectedFileInfo[]) => void;
+  max?: number;
 }
 
-function formatBytes(bytes?: number | null): string {
-  if (!bytes || bytes <= 0) return '';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+const isImageFile = (f: SelectedFileInfo) => f.mimeType?.startsWith('image') || /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(f.name);
+const isVideoFile = (f: SelectedFileInfo) => f.mimeType?.startsWith('video') || /\.(mp4|mov|mkv|webm)$/i.test(f.name);
+const isAudioFile = (f: SelectedFileInfo) => f.mimeType?.startsWith('audio') || /\.(mp3|wav|m4a|aac)$/i.test(f.name);
+
+function FileIcon({ file }: { file: SelectedFileInfo }) {
+  if (isVideoFile(file)) return <Video size={24} color="#6366F1" />;
+  if (isAudioFile(file)) return <Music size={24} color="#EC4899" />;
+  if (/\.(ts|tsx|js|jsx|json|py|html|css)$/i.test(file.name)) return <FileCode size={24} color="#10B981" />;
+  return <FileText size={24} color="#6366F1" />;
 }
 
-export function FilePicker({ file, onFileSelected }: FilePickerProps) {
+export function FilePicker({ files, onFilesChange, max = MAX_ATTACHMENTS }: FilePickerProps) {
   const colors = usePalette();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [loading, setLoading] = useState(false);
+  const remaining = max - files.length;
 
-  const handlePickDocument = async () => {
+  /** Runs a picker and adds what was chosen after the files already there, up to the limit. */
+  const pickInto = async (picker: typeof pickDocuments) => {
     try {
       setLoading(true);
-      const res = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
-        copyToCacheDirectory: true,
-      });
-
-      if (!res.canceled && res.assets && res.assets.length > 0) {
-        const doc = res.assets[0];
-        const name = doc.name || 'Untitled File';
-        onFileSelected({
-          uri: await persistPickedFile(doc.uri, name, { size: doc.size }),
-          name,
-          size: doc.size ?? null,
-          mimeType: doc.mimeType ?? null,
-        });
-      }
-    } catch (err) {
-      console.error('Document picker error:', err);
-      Alert.alert('Error', 'Unable to pick the document.');
+      const result = await picker(remaining);
+      if (!result) return;
+      onFilesChange([...files, ...result.files]);
+      noticeIfTrimmed(result, max);
     } finally {
       setLoading(false);
     }
   };
+  const handlePickDocument = () => pickInto(pickDocuments);
+  const handlePickMedia = () => pickInto(pickMedia);
 
-  const handlePickMedia = async () => {
-    try {
-      setLoading(true);
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Permission to access media library is required.');
-        return;
-      }
-
-      const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images', 'videos'],
-        quality: 0.9,
-        base64: true,
-      });
-
-      if (!res.canceled && res.assets && res.assets.length > 0) {
-        const asset = res.assets[0];
-        const filename = asset.fileName || (asset.type === 'video' ? 'video.mp4' : 'image.jpg');
-        onFileSelected({
-          uri: await persistPickedFile(asset.uri, filename, { size: asset.fileSize, base64: asset.base64 }),
-          name: filename,
-          size: asset.fileSize ?? null,
-          mimeType: asset.mimeType ?? (asset.type === 'video' ? 'video/mp4' : 'image/jpeg'),
-        });
-      }
-    } catch (err) {
-      console.error('Media picker error:', err);
-      Alert.alert('Error', 'Unable to pick media.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const isImage = file?.mimeType?.startsWith('image') || file?.name?.match(/\.(jpg|jpeg|png|webp|gif|svg)$/i);
-  const isVideo = file?.mimeType?.startsWith('video') || file?.name?.match(/\.(mp4|mov|mkv|webm)$/i);
-  const isAudio = file?.mimeType?.startsWith('audio') || file?.name?.match(/\.(mp3|wav|m4a|aac)$/i);
-
-  const renderFileIcon = () => {
-    if (isVideo) return <Video size={24} color="#6366F1" />;
-    if (isAudio) return <Music size={24} color="#EC4899" />;
-    if (file?.name?.match(/\.(ts|tsx|js|jsx|json|py|html|css)$/i)) return <FileCode size={24} color="#10B981" />;
-    return <FileText size={24} color="#6366F1" />;
-  };
+  const removeAt = (index: number) => onFilesChange(files.filter((_, i) => i !== index));
 
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.sectionLabel}>CHOOSE FILE OR MEDIA *</Text>
-        {file && (
-          <TouchableOpacity onPress={() => onFileSelected(null)}>
-            <Text style={styles.removeText}>Remove</Text>
+        <Text style={styles.sectionLabel}>
+          {files.length > 0 ? `FILES (${files.length}/${max}) *` : 'CHOOSE FILES OR MEDIA *'}
+        </Text>
+        {files.length > 1 && (
+          <TouchableOpacity onPress={() => onFilesChange([])}>
+            <Text style={styles.removeText}>Remove all</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {file ? (
-        <View style={styles.fileCard}>
-          {isImage ? (
+      {files.map((file, index) => (
+        <View key={file.id ?? `${file.uri}-${index}`} style={[styles.fileCard, index > 0 && styles.fileCardGap]}>
+          {isImageFile(file) && file.uri ? (
             <View style={styles.imageWrap}>
               <Image source={{ uri: file.uri }} style={styles.thumbnailPreview} resizeMode="cover" />
             </View>
           ) : (
             <View style={styles.genericIconWrap}>
-              {renderFileIcon()}
+              <FileIcon file={file} />
             </View>
           )}
 
@@ -147,44 +100,29 @@ export function FilePicker({ file, onFileSelected }: FilePickerProps) {
               {file.name}
             </Text>
             <View style={styles.metaRow}>
-              {file.size ? (
-                <Text style={styles.fileSize}>{formatBytes(file.size)}</Text>
-              ) : null}
+              {file.size ? <Text style={styles.fileSize}>{formatBytes(file.size)}</Text> : null}
               {file.mimeType ? (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {file.mimeType.split('/')[1]?.toUpperCase() || 'FILE'}
-                  </Text>
+                  <Text style={styles.badgeText}>{file.mimeType.split('/')[1]?.toUpperCase() || 'FILE'}</Text>
                 </View>
               ) : null}
             </View>
           </View>
 
-          <View style={styles.actionButtons}>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={handlePickDocument}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <RefreshCw size={16} color="#64748B" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.actionBtn, styles.deleteBtn]}
-              onPress={() => onFileSelected(null)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <X size={16} color="#EF4444" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.pickerOptionsRow}>
           <TouchableOpacity
-            style={styles.optionBox}
-            onPress={handlePickDocument}
-            activeOpacity={0.7}
-            disabled={loading}
+            style={[styles.actionBtn, styles.deleteBtn]}
+            onPress={() => removeAt(index)}
+            accessibilityLabel={`Remove ${file.name}`}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
+            <X size={16} color="#EF4444" />
+          </TouchableOpacity>
+        </View>
+      ))}
+
+      {files.length === 0 ? (
+        <View style={styles.pickerOptionsRow}>
+          <TouchableOpacity style={styles.optionBox} onPress={handlePickDocument} activeOpacity={0.7} disabled={loading}>
             {loading ? (
               <ActivityIndicator color="#6366F1" size="small" />
             ) : (
@@ -192,18 +130,13 @@ export function FilePicker({ file, onFileSelected }: FilePickerProps) {
                 <View style={styles.optionIconCircle}>
                   <Upload size={20} color="#6366F1" strokeWidth={2} />
                 </View>
-                <Text style={styles.optionTitle}>Pick Any File</Text>
+                <Text style={styles.optionTitle}>Pick Files</Text>
                 <Text style={styles.optionSub}>PDF, Docs, Zip, etc.</Text>
               </>
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.optionBox}
-            onPress={handlePickMedia}
-            activeOpacity={0.7}
-            disabled={loading}
-          >
+          <TouchableOpacity style={styles.optionBox} onPress={handlePickMedia} activeOpacity={0.7} disabled={loading}>
             {loading ? (
               <ActivityIndicator color="#6366F1" size="small" />
             ) : (
@@ -217,6 +150,19 @@ export function FilePicker({ file, onFileSelected }: FilePickerProps) {
             )}
           </TouchableOpacity>
         </View>
+      ) : (
+        remaining > 0 && (
+          <View style={styles.addMoreRow}>
+            <TouchableOpacity style={styles.addMoreBtn} onPress={handlePickDocument} activeOpacity={0.7} disabled={loading}>
+              {loading ? <ActivityIndicator color="#6366F1" size="small" /> : <Upload size={16} color="#6366F1" />}
+              <Text style={styles.addMoreText}>Add files</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.addMoreBtn} onPress={handlePickMedia} activeOpacity={0.7} disabled={loading}>
+              <ImageIcon size={16} color="#EC4899" />
+              <Text style={styles.addMoreText}>Add photos & videos</Text>
+            </TouchableOpacity>
+          </View>
+        )
       )}
     </View>
   );
@@ -362,5 +308,31 @@ const createStyles = (c: Palette) =>
   },
   deleteBtn: {
     backgroundColor: '#FEE2E2',
+  },
+  fileCardGap: {
+    marginTop: 8,
+  },
+  addMoreRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  addMoreBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: c.outlineStrong,
+    backgroundColor: c.fillSoft,
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  addMoreText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: c.text,
   },
 });

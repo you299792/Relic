@@ -1,5 +1,17 @@
 export type ItemCategory = 'link' | 'note' | 'file';
 
+/** One file of a file item. */
+export interface Attachment {
+  id: string;
+  /** Where the file is on this device. Empty when it hasn't been downloaded here yet. */
+  uri: string;
+  name: string;
+  size?: number | null;
+  mimeType?: string | null;
+  /** Where the file is in the account's cloud storage, once uploaded. */
+  path?: string | null;
+}
+
 export interface RelicItem {
   id: string;
   type: 'link' | 'note' | 'file' | 'article' | 'website' | 'image' | 'video';
@@ -10,6 +22,11 @@ export interface RelicItem {
   note?: string;
   image?: string | null;
   imgHeight?: string;
+  /**
+   * Every file of a file item, in order. Older items don't have this: use `getAttachments`.
+   * `fileUri`, `fileName`, `fileSize` and `mimeType` below always describe the first file.
+   */
+  attachments?: Attachment[];
   fileUri?: string | null;
   fileName?: string | null;
   fileSize?: number | null;
