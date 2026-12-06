@@ -110,6 +110,9 @@ create table public.items (
   file_name     text,
   file_size     bigint check (file_size is null or file_size >= 0),
   mime_type     text,
+  -- every file of the item, first one included: [{ id, name, size, mime_type, path }]
+  -- (file_path/file_name/file_size/mime_type above always describe the first)
+  attachments   jsonb not null default '[]'::jsonb check (jsonb_typeof(attachments) = 'array'),
   collection_id uuid,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),

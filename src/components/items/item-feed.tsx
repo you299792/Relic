@@ -33,6 +33,8 @@ import { FeedSkeleton } from './feed-skeleton';
 import { ItemMenu } from './item-menu';
 import { VideoThumbnail } from './video-player';
 import { RelicItem } from '../../types/models';
+import { attachmentNames, getAttachments } from '../../utils/attachments';
+import { FileCountBadge } from './file-count-badge';
 import { FolderRow, FolderRowData } from '../collections/folder-row';
 import { RelationBadge } from './relation-badge';
 import { FolderBadge } from './folder-badge';
@@ -234,7 +236,7 @@ export function ItemFeed({
   const filteredItems = useMemo(() => {
     const searched = q
       ? items.filter((i) =>
-          [i.title, i.note, i.url, i.fileName, i.source, ...(i.tags ?? [])]
+          [i.title, i.note, i.url, ...attachmentNames(i), i.source, ...(i.tags ?? [])]
             .filter(Boolean)
             .some((f) => String(f).toLowerCase().includes(q))
         )
@@ -328,6 +330,7 @@ export function ItemFeed({
               <Text className="text-slate-600 dark:text-slate-300 text-[10px] font-semibold tracking-wide">#{item.tags[0]}</Text>
             </View>
           )}
+          <FileCountBadge count={getAttachments(item).length} />
           <RelationBadge count={relationCount(item.id)} />
         </View>
       </View>
@@ -386,6 +389,7 @@ export function ItemFeed({
               <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold">#{tag}</Text>
             </View>
           ))}
+          <FileCountBadge count={getAttachments(item).length} showLabel />
           <RelationBadge count={relationCount(item.id)} showLabel />
         </View>
       </View>

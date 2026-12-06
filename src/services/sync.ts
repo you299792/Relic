@@ -41,6 +41,7 @@ import {
   rowToItem,
   rowToLink,
   serializeState,
+  upgradeSerializedItem,
 } from './sync-rows';
 import { downloadFiles, hasPendingFiles, removeStoredFiles, uploadFiles } from './fileSync';
 import { clearDownloadedFiles, deleteLocalFiles } from './fileSystem';
@@ -161,7 +162,12 @@ async function readLocal(): Promise<LocalData> {
 async function loadBase(uid: string): Promise<BaseSnapshot | null> {
   try {
     const stored = await AsyncStorage.getItem(baseKey(uid));
-    return stored ? (JSON.parse(stored) as BaseSnapshot) : null;
+    if (!stored) return null;
+    const base = JSON.parse(stored) as BaseSnapshot;
+    return {
+      ...base,
+      items: Object.fromEntries(Object.entries(base.items).map(([id, json]) => [id, upgradeSerializedItem(json)])),
+    };
   } catch {
     return null;
   }
@@ -200,7 +206,7 @@ async function fetchRemote(): Promise<SyncState> {
     fetchAll('collections', 'id,name,color,parent_id,created_at,deleted_at,deleted_with', ['id']),
     fetchAll(
       'items',
-      'id,category,type,title,source,url,note,image_url,file_path,thumbnail_path,file_name,file_size,mime_type,collection_id,created_at,deleted_at,deleted_with',
+      'id,category,type,title,source,url,note,image_url,file_path,thumbnail_path,file_name,file_size,mime_type,attachments,collection_id,created_at,deleted_at,deleted_with',
       ['id']
     ),
     fetchAll('tags', 'id,name', ['id']),
@@ -332,8 +338,20 @@ async function pushDiff(uid: string, diff: StateDiff, deletedFilePaths: string[]
 
 /* ---------------------------------------------------------------- stored files */
 
-const storagePaths = (row?: { file_path?: string | null; thumbnail_path?: string | null }): string[] =>
-  row ? [row.file_path, row.thumbnail_path].filter((p): p is string => !!p) : [];
+const storagePaths = (row?: {
+  file_path?: string | null;
+  thumbnail_path?: string | null;
+  attachments?: { path?: string | null }[];
+}): string[] =>
+  row
+    ? [
+        ...new Set(
+          [row.file_path, row.thumbnail_path, ...(row.attachments ?? []).map((a) => a.path)].filter(
+            (p): p is string => !!p
+          )
+        ),
+      ]
+    : [];
 
 const storagePathsFromBase = (serialized?: string): string[] => {
   if (!serialized) return [];
@@ -353,7 +371,12 @@ async function fetchMissingFiles(final: SyncState, run: ReturnType<typeof guard>
     current.map((item) => {
       const update = updates.get(item.id);
       if (!update) return item;
-      return update.image ? { ...item, ...update, imgHeight: 'h-56' } : { ...item, ...update };
+      const { attachmentUris, ...fields } = update;
+      const next = update.image ? { ...item, ...fields, imgHeight: 'h-56' } : { ...item, ...fields };
+      if (attachmentUris && item.attachments) {
+        next.attachments = item.attachments.map((a) => (attachmentUris[a.id] ? { ...a, uri: attachmentUris[a.id] } : a));
+      }
+      return next;
     })
   );
 }
@@ -485,6 +508,11 @@ async function pushLocal(uid: string, strict = false) {
   }
 
   const removed = diff.items.deletes.flatMap((id) => storagePathsFromBase(base.items[id]));
+  // A file taken off an item that stays: its stored copy is no longer used
+  for (const row of diff.items.upserts) {
+    const kept = new Set(storagePaths(row));
+    removed.push(...storagePathsFromBase(base.items[row.id]).filter((p) => !kept.has(p)));
+  }
   await pushDiff(uid, diff, removed);
   run.check();
   await saveBase(uid, serializeState(state));
@@ -496,11 +524,15 @@ async function pushLocal(uid: string, strict = false) {
       await replaceItems((current) =>
         current.map((item) => {
           const paths = uploaded.get(item.id);
+          const filePaths = paths?.attachmentPaths;
           return paths
             ? {
                 ...item,
                 filePath: paths.filePath ?? item.filePath,
                 thumbnailPath: paths.thumbnailPath ?? item.thumbnailPath,
+                attachments: filePaths
+                  ? item.attachments?.map((a) => (filePaths[a.id] ? { ...a, path: filePaths[a.id] } : a))
+                  : item.attachments,
               }
             : item;
         })
@@ -671,7 +703,9 @@ export async function backupAndClear(uid: string, upload = true) {
       await replaceCollections(() => []);
       await replaceLinks(() => []);
       await replaceGraphPositions(() => ({}));
-      await deleteLocalFiles(itemsBefore.flatMap((item) => [item.fileUri, item.image]));
+      await deleteLocalFiles(
+        itemsBefore.flatMap((item) => [item.fileUri, item.image, ...(item.attachments ?? []).map((a) => a.uri)])
+      );
       await clearDownloadedFiles();
     } finally {
       suppress = false;

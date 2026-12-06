@@ -43,7 +43,9 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
   const [url, setUrl] = useState('');
   const [noteContent, setNoteContent] = useState('');
   const [thumbnailUri, setThumbnailUri] = useState<string | null>(null);
-  const [selectedFile, setSelectedFile] = useState<SelectedFileInfo | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFileInfo[]>([]);
+  // The first file decides how the item is shown, and what its cover picture is
+  const primaryFile = selectedFiles[0];
   const [tagsInput, setTagsInput] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -78,7 +80,7 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
         return false;
       }
     } else if (category === 'file') {
-      if (!selectedFile) {
+      if (selectedFiles.length === 0) {
         Alert.alert('No File Selected', 'Please pick a local file, image, or video.');
         return false;
       }
@@ -109,11 +111,8 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
         title: itemTitle,
         url: category === 'link' ? url.trim() : undefined,
         note: category === 'note' ? noteContent.trim() : (category === 'file' && noteContent.trim() ? noteContent.trim() : undefined),
-        image: category === 'file' && selectedFile?.mimeType?.startsWith('image') ? selectedFile.uri : thumbnailUri,
-        fileUri: category === 'file' ? selectedFile?.uri : undefined,
-        fileName: category === 'file' ? selectedFile?.name : undefined,
-        fileSize: category === 'file' ? selectedFile?.size : undefined,
-        mimeType: category === 'file' ? selectedFile?.mimeType : undefined,
+        image: category === 'file' && primaryFile?.mimeType?.startsWith('image') ? primaryFile.uri : thumbnailUri,
+        files: category === 'file' ? selectedFiles : undefined,
         tags: parsedTags,
         collectionId: collectionId ?? null,
       };
@@ -138,7 +137,7 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
       setUrl('');
       setNoteContent('');
       setThumbnailUri(null);
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setTagsInput('');
       if (onSuccess && result.item) {
         onSuccess(result.item);
@@ -156,21 +155,26 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
   const handleSubmit = async () => {
     if (!validateForm()) return;
 
-    // Check for duplicates before completing
-    const candidateData = {
-      category,
-      title: title.trim(),
-      url: category === 'link' ? url.trim() : undefined,
-      note: category === 'note' ? noteContent.trim() : undefined,
-      fileName: category === 'file' ? selectedFile?.name : undefined,
-      fileSize: category === 'file' ? selectedFile?.size : undefined,
-    };
+    // Check for duplicates before completing. Each file is checked, not just the first
+    const candidates =
+      category === 'file'
+        ? selectedFiles.map((f) => ({ category, title: title.trim(), fileName: f.name, fileSize: f.size }))
+        : [
+            {
+              category,
+              title: title.trim(),
+              url: category === 'link' ? url.trim() : undefined,
+              note: category === 'note' ? noteContent.trim() : undefined,
+            },
+          ];
 
-    const duplicateCheck = checkDuplicate(candidateData);
-    if (duplicateCheck.isDuplicate) {
-      setDuplicateInfo(duplicateCheck);
-      setDuplicateModalVisible(true);
-      return;
+    for (const candidate of candidates) {
+      const duplicateCheck = checkDuplicate(candidate);
+      if (duplicateCheck.isDuplicate) {
+        setDuplicateInfo(duplicateCheck);
+        setDuplicateModalVisible(true);
+        return;
+      }
     }
 
     await executeSave(false);
@@ -312,12 +316,12 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
           <View style={styles.formGroup}>
             {/* File Picker */}
             <FilePicker
-              file={selectedFile}
-              onFileSelected={(file) => {
-                setSelectedFile(file);
-                if (file && !title.trim()) {
-                  // Pre-fill title with friendly file name
-                  const cleanName = file.name.replace(/\.[^/.]+$/, '');
+              files={selectedFiles}
+              onFilesChange={(files) => {
+                setSelectedFiles(files);
+                if (files.length > 0 && !title.trim()) {
+                  // Pre-fill title with the first file's name
+                  const cleanName = files[0].name.replace(/\.[^/.]+$/, '');
                   setTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
                 }
               }}
@@ -336,7 +340,7 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
             </View>
 
             {/* Optional Thumbnail if file is not an image */}
-            {selectedFile && !selectedFile.mimeType?.startsWith('image') && (
+            {primaryFile && !primaryFile.mimeType?.startsWith('image') && (
               <ThumbnailPicker
                 imageUri={thumbnailUri}
                 onImageSelected={setThumbnailUri}

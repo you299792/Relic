@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Image, TouchableOpacity } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -81,5 +81,32 @@ export function VideoThumbnail({ uri, className }: { uri: string; className?: st
         </View>
       </View>
     </View>
+  );
+}
+
+/** A video page of the full-screen gallery. It starts paused, and pauses again when swiped away from. */
+export function FullScreenVideo({ uri, active }: { uri: string; active: boolean }) {
+  const player = useVideoPlayer(uri, (p) => {
+    p.pause();
+  });
+
+  useEffect(() => {
+    if (active) return;
+    try {
+      player.pause();
+    } catch {
+      // player already released
+    }
+  }, [active, player]);
+
+  return (
+    <VideoView
+      player={player}
+      style={{ width: '100%', height: '100%' }}
+      contentFit="contain"
+      nativeControls
+      fullscreenOptions={{ enable: true }}
+      allowsPictureInPicture
+    />
   );
 }

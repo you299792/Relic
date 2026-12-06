@@ -1,6 +1,7 @@
 /** Uploads and downloads the files and thumbnails attached to items. */
 import { supabase } from '../utils/supabase';
-import type { RelicItem } from '../types/models';
+import type { Attachment, RelicItem } from '../types/models';
+import { getAttachments } from '../utils/attachments';
 import {
   fileSyncSupported,
   isRemoteUri,
@@ -20,11 +21,15 @@ const REMOVE_CHUNK = 100;
 export interface UploadedPaths {
   filePath?: string;
   thumbnailPath?: string;
+  /** Storage path of each file uploaded this time, by file id. */
+  attachmentPaths?: Record<string, string>;
 }
 
 export interface LocalFileUpdate {
   fileUri?: string;
   image?: string;
+  /** Where each downloaded file is now on this device, by file id. */
+  attachmentUris?: Record<string, string>;
 }
 
 const safeName = (name: string) => name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80) || 'file';
@@ -32,6 +37,7 @@ const extensionOf = (uri: string) => /\.(jpe?g|png|webp|gif|heic)$/i.exec(uri.sp
 const imageType = (ext: string) => (ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : `image/${ext.slice(1)}`);
 
 const hasLocalFile = (item: RelicItem) => !!item.fileUri && !isRemoteUri(item.fileUri);
+const hasLocalAttachment = (file: Attachment) => !!file.uri && !isRemoteUri(file.uri);
 /** A picked thumbnail that is its own file, not a copy of the item's file. */
 const hasLocalThumbnail = (item: RelicItem) =>
   !!item.image && !isRemoteUri(item.image) && item.image !== item.fileUri;
@@ -40,7 +46,9 @@ const hasLocalThumbnail = (item: RelicItem) =>
 export async function hasPendingFiles(items: RelicItem[]): Promise<boolean> {
   if (!fileSyncSupported) return false;
   for (const i of items) {
-    if (hasLocalFile(i) && !i.filePath && (await localFileExists(i.fileUri!))) return true;
+    for (const file of getAttachments(i)) {
+      if (hasLocalAttachment(file) && !file.path && (await localFileExists(file.uri))) return true;
+    }
     if (hasLocalThumbnail(i) && !i.thumbnailPath && (await localFileExists(i.image!))) return true;
   }
   return false;
@@ -99,7 +107,23 @@ export async function uploadFiles(
       );
     }
 
-    if (hasLocalFile(item) && !row.file_path && (await uploadable(item.fileUri!, item.title, strict))) {
+    if (item.attachments && item.attachments.length > 0) {
+      // Several files: each goes to its own path, so two with the same name can't overwrite each other
+      const files = getAttachments(item);
+      const paths: Record<string, string> = {};
+      for (const file of files) {
+        if (shouldStop()) break;
+        if (file.path || !hasLocalAttachment(file) || !(await uploadable(file.uri, file.name, strict))) continue;
+        const path = `${uid}/${id}/${file.id}-${safeName(file.name)}`;
+        await upload(path, file.uri, file.mimeType ?? 'application/octet-stream', file.size);
+        paths[file.id] = path;
+      }
+      if (Object.keys(paths).length > 0) {
+        result.attachmentPaths = paths;
+        // The first file is also described by the single-file fields, which older app versions read
+        if (paths[files[0].id]) result.filePath = paths[files[0].id];
+      }
+    } else if (hasLocalFile(item) && !row.file_path && (await uploadable(item.fileUri!, item.title, strict))) {
       const name = safeName(item.fileName ?? item.fileUri!.split('/').pop() ?? 'file');
       const path = `${uid}/${id}/${name}`;
       await upload(path, item.fileUri!, item.mimeType ?? 'application/octet-stream', item.fileSize);
@@ -112,12 +136,16 @@ export async function uploadFiles(
       result.thumbnailPath = path;
     }
 
-    if (result.filePath || result.thumbnailPath) {
+    if (result.filePath || result.thumbnailPath || result.attachmentPaths) {
       uploaded.set(id, result);
+      const attachmentPaths = result.attachmentPaths;
       state.items.set(id, {
         ...row,
         file_path: result.filePath ?? row.file_path,
         thumbnail_path: result.thumbnailPath ?? row.thumbnail_path,
+        attachments: attachmentPaths
+          ? row.attachments.map((a) => (attachmentPaths[a.id] ? { ...a, path: attachmentPaths[a.id] } : a))
+          : row.attachments,
       });
     }
   }
@@ -180,7 +208,16 @@ export async function downloadFiles(
       if (uri) update.image = uri;
     }
 
-    if (update.fileUri || update.image) updates.set(id, update);
+    // The other files of an item with several (the first is the one above)
+    for (const file of row.attachments.slice(1)) {
+      const local = item.attachments?.find((a) => a.id === file.id);
+      if (!file.path || !local) continue;
+      if (local.uri && (isRemoteUri(local.uri) || (await localFileExists(local.uri)))) continue;
+      const uri = await download(file.path, `${file.id}-${safeName(file.name)}`);
+      if (uri) (update.attachmentUris ??= {})[file.id] = uri;
+    }
+
+    if (update.fileUri || update.image || update.attachmentUris) updates.set(id, update);
   }
   return updates;
 }
