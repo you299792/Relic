@@ -2,13 +2,22 @@
  * Pure helpers for sync: converting saved data to database rows and back, and
  * working out what the merged result should be. Nothing here talks to a network.
  */
-import { Collection, ItemLink, RelicItem } from '../types/models';
+import { Attachment, Collection, ItemLink, RelicItem } from '../types/models';
 import type { SavedPositions } from '../hooks/useGraphPositions';
 import { isUuid, uuid } from '../utils/uuid';
 import { normalizeText, normalizeUrl } from './duplicate';
 
 const EPOCH = '1970-01-01T00:00:00.000Z';
 const DEFAULT_COLOR = '#6366F1';
+
+/** One file of an item as stored in the cloud. Where it is on a device means nothing there, so only `path` locates it. */
+export interface AttachmentRow {
+  id: string;
+  name: string;
+  size: number | null;
+  mime_type: string | null;
+  path: string | null;
+}
 
 export interface ItemRow {
   id: string;
@@ -24,6 +33,7 @@ export interface ItemRow {
   file_name: string | null;
   file_size: number | null;
   mime_type: string | null;
+  attachments: AttachmentRow[];
   collection_id: string | null;
   created_at: string;
   deleted_at: string | null;
@@ -109,6 +119,20 @@ const cleanTags = (tags: unknown): string[] =>
       ].sort()
     : [];
 
+/** The files of a row, in order, with their fields in a fixed order so equal lists compare equal. */
+const cleanAttachments = (list: unknown): AttachmentRow[] =>
+  Array.isArray(list)
+    ? list
+        .filter((a): a is Record<string, unknown> => !!a && typeof a === 'object' && typeof (a as { id?: unknown }).id === 'string')
+        .map((a) => ({
+          id: String(a.id),
+          name: str(a.name) ?? 'file',
+          size: num(a.size),
+          mime_type: str(a.mime_type),
+          path: str(a.path),
+        }))
+    : [];
+
 /** Builds a row from database-shaped fields. Local and remote data both go through this, so they compare equal. */
 export function makeItemRow(r: Record<string, unknown>, tags: unknown): ItemRow {
   return {
@@ -125,6 +149,7 @@ export function makeItemRow(r: Record<string, unknown>, tags: unknown): ItemRow 
     file_name: str(r.file_name),
     file_size: num(r.file_size),
     mime_type: str(r.mime_type),
+    attachments: cleanAttachments(r.attachments),
     collection_id: str(r.collection_id),
     created_at: iso(r.created_at) ?? EPOCH,
     deleted_at: iso(r.deleted_at),
@@ -177,6 +202,14 @@ export const itemToRow = (item: RelicItem): ItemRow =>
       file_name: item.fileName,
       file_size: item.fileSize,
       mime_type: item.mimeType,
+      // Only items with several files stored as a list send one. Older single-file items use the fields above
+      attachments: item.attachments?.map((a) => ({
+        id: a.id,
+        name: a.name,
+        size: a.size,
+        mime_type: a.mimeType,
+        path: a.path,
+      })),
       collection_id: item.collectionId,
       created_at: item.createdAt,
       deleted_at: item.deletedAt,
@@ -203,6 +236,20 @@ export const linkToRow = (l: ItemLink): LinkRow =>
 export function rowToItem(row: ItemRow, existing?: RelicItem): RelicItem {
   const localImage = existing && !isHttp(existing.image) ? existing.image : null;
   const image = row.image_url ?? localImage ?? null;
+  // Where each file is on this device is kept; the rest comes from the account
+  const attachments: Attachment[] | undefined =
+    row.attachments.length > 0
+      ? row.attachments.map((a) => ({
+          id: a.id,
+          uri: existing?.attachments?.find((local) => local.id === a.id)?.uri ?? '',
+          name: a.name,
+          size: a.size,
+          mimeType: a.mime_type,
+          path: a.path,
+        }))
+      : existing?.attachments;
+  // The first file was replaced on another device: the one here is stale and gets downloaded again
+  const firstFileReplaced = !!existing?.filePath && !!row.file_path && existing.filePath !== row.file_path;
   return {
     ...existing,
     id: row.id,
@@ -214,7 +261,8 @@ export function rowToItem(row: ItemRow, existing?: RelicItem): RelicItem {
     note: row.note ?? undefined,
     image,
     imgHeight: image ? (existing?.imgHeight && existing.imgHeight !== 'h-0' ? existing.imgHeight : 'h-56') : 'h-0',
-    fileUri: existing?.fileUri ?? null,
+    attachments,
+    fileUri: firstFileReplaced ? null : (existing?.fileUri ?? null),
     filePath: row.file_path,
     thumbnailPath: row.thumbnail_path,
     fileName: row.file_name,
@@ -463,6 +511,20 @@ export const reconcileState = (
   });
 
 /* ---------------------------------------------------------------- diffing */
+
+/**
+ * Brings an item row saved by an older version up to the current shape. Without this, every
+ * item would look changed on this device the first time, and could overwrite a change made elsewhere.
+ */
+export function upgradeSerializedItem(json: string): string {
+  try {
+    const row = JSON.parse(json) as Record<string, unknown>;
+    if ('attachments' in row) return json;
+    return JSON.stringify(makeItemRow(row, row.tags));
+  } catch {
+    return json;
+  }
+}
 
 export function serialize<T>(rows: Map<string, T>): Serialized {
   const out: Serialized = {};
