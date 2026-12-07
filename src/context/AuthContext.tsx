@@ -24,6 +24,8 @@ interface AuthContextValue {
   resetPassword: (email: string) => Promise<AuthResult>;
   /** Sets a new password for the signed-in account (used after following a reset link). */
   updatePassword: (password: string) => Promise<AuthResult>;
+  /** Changes the password after checking the current one. */
+  changePassword: (currentPassword: string, password: string) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -93,9 +95,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updatePassword = useCallback<AuthContextValue['updatePassword']>(async (password) => {
-    const { error } = await supabase.auth.updateUser({ password });
+    // `has_password` is remembered because an account made with Google doesn't otherwise show it has one
+    const { error } = await supabase.auth.updateUser({ password, data: { has_password: true } });
     return { error: error?.message ?? null };
   }, []);
+
+  const email = session?.user.email;
+  const changePassword = useCallback<AuthContextValue['changePassword']>(
+    async (currentPassword, password) => {
+      if (!email) return { error: 'Sign in again to change your password.' };
+      // Signing in again proves the current password, whatever the project's settings require
+      const check = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+      if (check.error) {
+        const wrong = check.error.code === 'invalid_credentials';
+        return { error: wrong ? 'Your current password is incorrect.' : check.error.message };
+      }
+      const { error } = await supabase.auth.updateUser({
+        password,
+        current_password: currentPassword,
+        data: { has_password: true },
+      });
+      return { error: error?.message ?? null };
+    },
+    [email]
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -107,8 +130,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut,
       resetPassword,
       updatePassword,
+      changePassword,
     }),
-    [session, loading, signIn, signUp, signOut, resetPassword, updatePassword]
+    [session, loading, signIn, signUp, signOut, resetPassword, updatePassword, changePassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
