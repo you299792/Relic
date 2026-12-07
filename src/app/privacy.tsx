@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { InfoScreen, softShadow } from '../components/ui/info-screen';
-import { SUPPORT_EMAIL } from '../constants/config';
+import { SENTRY_DSN, SUPPORT_EMAIL } from '../constants/config';
 
 const UPDATED = 'December 2026';
 
@@ -9,7 +9,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'Your data stays on your device',
     body: [
-      'Relic is local-first. The items you save, such as links, notes, photos, videos and files, along with your tags, folders and relationships, are stored on your device. You can use Relic without an account, and in that case nothing leaves your device.',
+      'Relic is local-first. The items you save, such as links, notes, photos, videos and files, along with your tags, folders and relationships, are stored on your device. You can use Relic without an account, and in that case your items stay on your device.',
     ],
   },
   {
@@ -31,6 +31,17 @@ const SECTIONS: { title: string; body: string[] }[] = [
       'When you save a link, Relic may contact that website to fetch its title and preview image. This request goes from your device to the website.',
     ],
   },
+  // Only said when crash reporting is switched on
+  ...(SENTRY_DSN
+    ? [
+        {
+          title: 'Crash reports',
+          body: [
+            'If Relic crashes, a report is sent to Sentry, our crash reporting provider, with or without an account. It describes the error and your device, such as its model and system version. It is not meant to include your items or your email address.',
+          ],
+        },
+      ]
+    : []),
   {
     title: 'Deleting your data',
     body: [

@@ -47,7 +47,8 @@
       "expo-web-browser",
       "expo-video",
       "expo-image",
-      "expo-sharing"
+      "expo-sharing",
+      "@sentry/react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true,

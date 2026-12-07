@@ -1,5 +1,7 @@
 import '@/global.css';
 
+import * as Sentry from '@sentry/react-native';
+
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -13,10 +15,11 @@ import { AuthProvider } from '@/context/AuthContext';
 import { usePalette } from '@/hooks/usePalette';
 import { loadThemeMode } from '@/hooks/useThemeMode';
 import { useTrashCleanup } from '@/hooks/useTrashCleanup';
+import { crashReporting } from '@/utils/monitoring';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
   const colors = usePalette();
   useTrashCleanup();
@@ -62,3 +65,5 @@ export default function TabLayout() {
     </AuthProvider>
   );
 }
+
+export default crashReporting ? Sentry.wrap(RootLayout) : RootLayout;

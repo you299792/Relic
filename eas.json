@@ -6,18 +6,21 @@
   "build": {
     "development": {
       "developmentClient": true,
+      "env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" },
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
     },
     "preview": {
+      "env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" },
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" },
       "autoIncrement": true
     }
   }

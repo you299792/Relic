@@ -510,6 +510,17 @@ export const reconcileState = (
     positions: reconcile(local.positions, remote.positions, base?.positions ?? {}),
   });
 
+/**
+ * For keeping a device's items when its account is deleted: the merged result, plus anything
+ * on this device that the merge would have removed.
+ */
+export const keepEverything = (mine: SyncState, merged: SyncState): SyncState => ({
+  items: new Map([...mine.items, ...merged.items]),
+  collections: new Map([...mine.collections, ...merged.collections]),
+  links: new Map([...mine.links, ...merged.links]),
+  positions: new Map([...mine.positions, ...merged.positions]),
+});
+
 /* ---------------------------------------------------------------- diffing */
 
 /**

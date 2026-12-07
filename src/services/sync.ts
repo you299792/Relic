@@ -29,6 +29,7 @@ import {
   foldDuplicates,
   isEmptyDiff,
   itemToRow,
+  keepEverything,
   linkToRow,
   makeCollectionRow,
   makeItemRow,
@@ -745,12 +746,7 @@ export function pullForKeeping(uid: string): Promise<number> {
     const mine = buildState(local);
     const merged = reconcileState(mine, remote, await loadBase(uid), new Set());
     // Something deleted on another device stays here: keeping means keeping
-    await writeLocal(local, {
-      items: new Map([...mine.items, ...merged.items]),
-      collections: new Map([...mine.collections, ...merged.collections]),
-      links: new Map([...mine.links, ...merged.links]),
-      positions: new Map([...mine.positions, ...merged.positions]),
-    });
+    await writeLocal(local, keepEverything(mine, merged));
     await fetchMissingFiles(merged, run);
     return countMissingFiles(merged, await loadItems());
   });
