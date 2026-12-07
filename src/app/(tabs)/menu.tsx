@@ -20,6 +20,7 @@ import {
   syncNow,
 } from '../../services/sync';
 import { confirmDestructive } from '../../utils/confirm';
+import { hasPassword } from '../../utils/auth';
 import { LogoutModal } from '../../components/auth/logout-modal';
 import { formatSavedAt } from '../../utils/date';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,6 +32,7 @@ import {
   Tag,
   HelpCircle,
   Info,
+  KeyRound,
   Shield,
   ChevronRight,
   Cloud,
@@ -244,6 +246,22 @@ export default function MenuScreen() {
             </TouchableOpacity>
           </View>
         </View>
+        )}
+
+        {user && (
+          <>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-widest ml-2 mb-2">
+              Account
+            </Text>
+            <View className="bg-white dark:bg-slate-900 rounded-[24px] mb-6 overflow-hidden" style={softShadow}>
+              <MenuItem
+                icon={KeyRound}
+                title={hasPassword(user) ? 'Change password' : 'Set a password'}
+                color="#4F46E5" // Indigo
+                onPress={() => router.push('/change-password')}
+              />
+            </View>
+          </>
         )}
 
         {/* --- SECTION 1: SYNC & STORAGE --- */}
