@@ -210,6 +210,23 @@ export async function downloadFiles(
   return updates;
 }
 
+/** How many files the account has for these items that are still not on this device. */
+export async function countMissingFiles(state: SyncState, items: RelicItem[]): Promise<number> {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const have = async (uri?: string | null) =>
+    !!uri && (isRemoteUri(uri) || (fileSyncSupported && (await localFileExists(uri))));
+  let missing = 0;
+  for (const [id, row] of state.items) {
+    const item = byId.get(id);
+    if (row.file_path && !(await have(item?.fileUri))) missing += 1;
+    if (row.thumbnail_path && !(await have(item?.image))) missing += 1;
+    for (const file of row.attachments.slice(1)) {
+      if (file.path && !(await have(item?.attachments?.find((a) => a.id === file.id)?.uri))) missing += 1;
+    }
+  }
+  return missing;
+}
+
 /** Deletes stored files. Failures are only logged: a leftover file is harmless. */
 export async function removeStoredFiles(paths: string[]) {
   for (let i = 0; i < paths.length; i += REMOVE_CHUNK) {

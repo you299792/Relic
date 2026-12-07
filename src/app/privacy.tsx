@@ -35,7 +35,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: 'Deleting your data',
     body: [
       'Items you delete are kept in Recently Deleted for 30 days and then removed permanently. Logging out removes your items from this device, and they stay in your account until you delete them.',
-      `To delete your account and everything stored with it, email us at ${SUPPORT_EMAIL}.`,
+      `You can delete your account and everything stored with it in the app, under Menu, then Delete account. You can choose to keep or erase the items on your device. If you can’t use the app, email us at ${SUPPORT_EMAIL}.`,
     ],
   },
   {
