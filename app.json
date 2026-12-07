@@ -36,6 +36,14 @@
         }
       ],
       "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Relic uses your photo library so you can save photos and videos to your items.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "expo-web-browser",
       "expo-video",
       "expo-image",
