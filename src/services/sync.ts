@@ -128,11 +128,25 @@ function guard() {
 /** True when a sync would remove a large part of the account at once, which is far more likely a fault than a decision. */
 const isMassDelete = (deleting: number, total: number) => deleting >= 5 && deleting * 2 >= total;
 
+/** Files the running sync had to leave out because they couldn't be read. */
+const unreadable = new Set<string>();
+const noteUnreadable = (name: string) => {
+  unreadable.add(name);
+};
+
+function unreadableMessage(): string | null {
+  if (unreadable.size === 0) return null;
+  const [first, ...rest] = unreadable;
+  const others = rest.length > 0 ? ` and ${rest.length} more` : '';
+  return `Couldn’t read ${first}${others}, so it wasn’t uploaded. Add it again. Everything else synced.`;
+}
+
 async function tracked(job: () => Promise<void>) {
   setStatus({ syncing: true });
+  unreadable.clear();
   try {
     await job();
-    setStatus({ syncing: false, error: null, lastSyncedAt: new Date().toISOString() });
+    setStatus({ syncing: false, error: unreadableMessage(), lastSyncedAt: new Date().toISOString() });
     if (changedDuringSync) {
       changedDuringSync = false;
       schedulePush();
@@ -470,7 +484,7 @@ async function fullSync(uid: string, strict = false) {
     }
 
     // Files go up before the rows that point at them
-    await uploadFiles(uid, final, local.items, strict, run.stopped);
+    await uploadFiles(uid, final, local.items, strict, run.stopped, noteUnreadable);
     run.check();
 
     const diff = diffState(final, serializeState(remote));
@@ -495,7 +509,7 @@ async function pushLocal(uid: string, strict = false) {
   if (!base) return fullSync(uid, strict);
   const local = await readLocal();
   const state = buildState(local);
-  const uploaded = await uploadFiles(uid, state, local.items, strict, run.stopped);
+  const uploaded = await uploadFiles(uid, state, local.items, strict, run.stopped, noteUnreadable);
   run.check();
   const diff = diffState(state, base);
   if (isEmptyDiff(diff)) return;

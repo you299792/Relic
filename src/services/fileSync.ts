@@ -71,28 +71,47 @@ async function uploadable(uri: string, title: string, strict: boolean): Promise<
   return true;
 }
 
-async function upload(path: string, uri: string, contentType: string, expectedSize?: number | null) {
-  const bytes = await readLocalBytes(uri, expectedSize);
-  if (bytes.length === 0) throw new Error(`The file at ${uri} could not be read`);
+/** Uploads one file. With `skip`, a file that can't be read is reported to it and left out instead of failing. */
+async function upload(
+  path: string,
+  uri: string,
+  contentType: string,
+  expectedSize: number | null | undefined,
+  skip?: () => void
+): Promise<boolean> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await readLocalBytes(uri, expectedSize);
+    if (bytes.length === 0) throw new Error(`The file at ${uri} could not be read`);
+  } catch (err) {
+    if (!skip) throw err;
+    console.warn('Skipping an unreadable file:', err);
+    skip();
+    return false;
+  }
   const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: true });
   if (error) throw new Error(`Uploading ${path} failed: ${error.message}`);
+  return true;
 }
 
 /**
  * Uploads the files and thumbnails of the items in `state` that the account doesn't
  * have yet, and records their storage paths on the rows. With `strict`, a file that
- * is too big stops the sync instead of being skipped.
+ * is too big or can't be read stops the sync instead of being skipped. Unreadable
+ * ones that are skipped are named to `onUnreadable`.
  */
 export async function uploadFiles(
   uid: string,
   state: SyncState,
   items: RelicItem[],
   strict: boolean,
-  shouldStop: () => boolean = () => false
+  shouldStop: () => boolean = () => false,
+  onUnreadable: (name: string) => void = () => {}
 ): Promise<Map<string, UploadedPaths>> {
   const uploaded = new Map<string, UploadedPaths>();
   if (!fileSyncSupported) return uploaded;
   const byId = new Map(items.map((i) => [i.id, i]));
+  const skipper = (name: string) => (strict ? undefined : () => onUnreadable(name));
 
   for (const [id, row] of state.items) {
     if (shouldStop()) break;
@@ -107,8 +126,8 @@ export async function uploadFiles(
         if (shouldStop()) break;
         if (file.path || !hasLocalAttachment(file) || !(await uploadable(file.uri, file.name, strict))) continue;
         const path = `${uid}/${id}/${file.id}-${safeName(file.name)}`;
-        await upload(path, file.uri, file.mimeType ?? 'application/octet-stream', file.size);
-        paths[file.id] = path;
+        const type = file.mimeType ?? 'application/octet-stream';
+        if (await upload(path, file.uri, type, file.size, skipper(file.name))) paths[file.id] = path;
       }
       if (Object.keys(paths).length > 0) {
         result.attachmentPaths = paths;
@@ -118,14 +137,17 @@ export async function uploadFiles(
     } else if (hasLocalFile(item) && !row.file_path && (await uploadable(item.fileUri!, item.title, strict))) {
       const name = safeName(item.fileName ?? item.fileUri!.split('/').pop() ?? 'file');
       const path = `${uid}/${id}/${name}`;
-      await upload(path, item.fileUri!, item.mimeType ?? 'application/octet-stream', item.fileSize);
-      result.filePath = path;
+      const type = item.mimeType ?? 'application/octet-stream';
+      if (await upload(path, item.fileUri!, type, item.fileSize, skipper(item.fileName ?? item.title))) {
+        result.filePath = path;
+      }
     }
     if (hasLocalThumbnail(item) && !row.thumbnail_path && (await uploadable(item.image!, item.title, strict))) {
       const ext = extensionOf(item.image!);
       const path = `${uid}/${id}/thumb${ext}`;
-      await upload(path, item.image!, imageType(ext));
-      result.thumbnailPath = path;
+      if (await upload(path, item.image!, imageType(ext), null, skipper(`the thumbnail of ${item.title}`))) {
+        result.thumbnailPath = path;
+      }
     }
 
     if (result.filePath || result.thumbnailPath || result.attachmentPaths) {

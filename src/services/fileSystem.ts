@@ -94,12 +94,7 @@ export async function persistPickedFile(
     dir.create({ idempotent: true, intermediates: true });
     const safe = name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80) || 'file';
     const dest = new File(dir, `${Date.now()}-${safe}`);
-    // Photos come with their data, so nothing has to be read from the picker's cache
-    if (source.base64) {
-      dest.create({ overwrite: true });
-      dest.write(base64ToBytes(source.base64));
-      return dest.uri;
-    }
+    // The picked file itself comes first, so it is kept exactly as it is
     try {
       await FileSystem.copyAsync({ from: uri, to: dest.uri });
       const copied = await localFileInfo(dest.uri);
@@ -107,7 +102,16 @@ export async function persistPickedFile(
     } catch {
       // Expo Go can block copying from the picker's cache; reading the bytes still works
     }
-    const bytes = await readLocalBytes(uri, source.size);
+    let bytes: Uint8Array;
+    try {
+      bytes = await readLocalBytes(uri, source.size);
+    } catch (err) {
+      // The picker's copy of a photo's data may be a JPEG conversion, so it only stands in
+      // for a JPEG, or when its length shows it is the original
+      const data = source.base64 ? base64ToBytes(source.base64) : null;
+      if (!data || !(/\.jpe?g$/i.test(name) || data.length === source.size)) throw err;
+      bytes = data;
+    }
     dest.create({ overwrite: true });
     dest.write(bytes);
     return dest.uri;

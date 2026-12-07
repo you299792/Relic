@@ -102,7 +102,9 @@ export async function pickMedia(limit: number): Promise<PickResult | null> {
 
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images', 'videos'],
-      quality: 0.9,
+      // Anything lower re-encodes the image: on Android a GIF would lose its animation
+      quality: 1,
+      // Only a fallback, for when the picked file itself can't be copied
       base64: true,
       allowsMultipleSelection: true,
       selectionLimit: limit,
