@@ -46,6 +46,41 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
+// Reusable Menu Item Component
+const MenuItem = ({ 
+  icon: Icon, 
+  title, 
+  subtitle, 
+  color = '#64748B', 
+  showChevron = true, 
+  rightElement = null,
+  onPress = () => {}
+}: any) => (
+  <TouchableOpacity 
+    onPress={onPress}
+    activeOpacity={0.7}
+    className="flex-row items-center py-4 px-5 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
+  >
+    <View 
+      className="p-2.5 rounded-xl mr-4"
+      style={{ backgroundColor: `${color}15` }} // 15 is ~8% opacity
+    >
+      <Icon color={color} size={20} />
+    </View>
+    
+    <View className="flex-1">
+      <Text className="text-slate-800 dark:text-slate-100 font-semibold text-base">{title}</Text>
+      {subtitle && (
+        <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{subtitle}</Text>
+      )}
+    </View>
+
+    {rightElement ? rightElement : (
+      showChevron && <ChevronRight color="#CBD5E1" size={20} />
+    )}
+  </TouchableOpacity>
+);
+
 export default function MenuScreen() {
   const router = useRouter();
   const onTabBarScroll = useTabBarScroll();
@@ -124,41 +159,6 @@ export default function MenuScreen() {
     shadowRadius: 20,
     elevation: 4,
   };
-
-  // Reusable Menu Item Component
-  const MenuItem = ({ 
-    icon: Icon, 
-    title, 
-    subtitle, 
-    color = '#64748B', 
-    showChevron = true, 
-    rightElement = null,
-    onPress = () => {}
-  }: any) => (
-    <TouchableOpacity 
-      onPress={onPress}
-      activeOpacity={0.7}
-      className="flex-row items-center py-4 px-5 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
-    >
-      <View 
-        className="p-2.5 rounded-xl mr-4"
-        style={{ backgroundColor: `${color}15` }} // 15 is ~8% opacity
-      >
-        <Icon color={color} size={20} />
-      </View>
-      
-      <View className="flex-1">
-        <Text className="text-slate-800 dark:text-slate-100 font-semibold text-base">{title}</Text>
-        {subtitle && (
-          <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{subtitle}</Text>
-        )}
-      </View>
-
-      {rightElement ? rightElement : (
-        showChevron && <ChevronRight color="#CBD5E1" size={20} />
-      )}
-    </TouchableOpacity>
-  );
 
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>

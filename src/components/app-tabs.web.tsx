@@ -31,7 +31,7 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
       stiffness: 150,
       mass: 0.8,
     });
-  }, [isActive]);
+  }, [isActive, progress]);
 
   // Animate the solid background squircle
   const bgStyle = useAnimatedStyle(() => ({
@@ -39,7 +39,6 @@ function TabButton({ isActive, icon: Icon, label }: TabButtonProps) {
     transform: [{ scale: 0.85 + progress.value * 0.15 }],
   }));
 
-  const activeColor = '#4F46E5'; // Indigo-600
   const inactiveColor = colors.tabInactiveIcon;
   const activeText = '#FFFFFF';
   const inactiveText = colors.tabInactiveLabel;
