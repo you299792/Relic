@@ -43,7 +43,7 @@ import {
   serializeState,
   upgradeSerializedItem,
 } from './sync-rows';
-import { downloadFiles, hasPendingFiles, removeStoredFiles, uploadFiles } from './fileSync';
+import { countMissingFiles, downloadFiles, hasPendingFiles, removeStoredFiles, uploadFiles } from './fileSync';
 import { clearDownloadedFiles, deleteLocalFiles } from './fileSystem';
 
 export interface SyncStatus {
@@ -711,6 +711,59 @@ export async function backupAndClear(uid: string, upload = true) {
       suppress = false;
     }
   });
+}
+
+/** Stops syncing for now, without changing the setting. `initSync` starts it again. */
+export function pauseSync() {
+  stopSync();
+  setStatus({ syncing: false });
+}
+
+/**
+ * Before deleting an account but keeping its items: brings down what this device doesn't have
+ * yet. Nothing is uploaded and nothing here is removed. Returns how many files couldn't be downloaded.
+ */
+export function pullForKeeping(uid: string): Promise<number> {
+  return enqueue(async () => {
+    const run = guard();
+    const local = await readLocal();
+    const remote = await fetchRemote();
+    const mine = buildState(local);
+    const merged = reconcileState(mine, remote, await loadBase(uid), new Set());
+    // Something deleted on another device stays here: keeping means keeping
+    await writeLocal(local, {
+      items: new Map([...mine.items, ...merged.items]),
+      collections: new Map([...mine.collections, ...merged.collections]),
+      links: new Map([...mine.links, ...merged.links]),
+      positions: new Map([...mine.positions, ...merged.positions]),
+    });
+    await fetchMissingFiles(merged, run);
+    return countMissingFiles(merged, await loadItems());
+  });
+}
+
+/**
+ * After the account has been deleted. With `keep`, the items stay and forget where they were in
+ * the cloud, so a new account would upload them afresh. Otherwise the device is cleared.
+ */
+export async function forgetAccount(uid: string, keep: boolean) {
+  if (keep) {
+    stopSync();
+    await enqueue(() =>
+      replaceItems((current) =>
+        current.map((item) => ({
+          ...item,
+          filePath: null,
+          thumbnailPath: null,
+          attachments: item.attachments?.map((a) => ({ ...a, path: null })),
+        }))
+      )
+    );
+  } else {
+    await backupAndClear(uid, false);
+  }
+  await AsyncStorage.removeItem(baseKey(uid));
+  await AsyncStorage.removeItem(flagKey(uid));
 }
 
 /** Called on sign out. */

@@ -39,7 +39,8 @@ import {
   CloudOff,
   LogOut,
   RefreshCw,
-  UserRound
+  UserRound,
+  UserX
 } from 'lucide-react-native';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
@@ -259,6 +260,12 @@ export default function MenuScreen() {
                 title={hasPassword(user) ? 'Change password' : 'Set a password'}
                 color="#4F46E5" // Indigo
                 onPress={() => router.push('/change-password')}
+              />
+              <MenuItem
+                icon={UserX}
+                title="Delete account"
+                color="#EF4444" // Red
+                onPress={() => router.push('/delete-account')}
               />
             </View>
           </>
