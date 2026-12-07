@@ -76,7 +76,6 @@ async function upload(path: string, uri: string, contentType: string, expectedSi
   if (bytes.length === 0) throw new Error(`The file at ${uri} could not be read`);
   const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: true });
   if (error) throw new Error(`Uploading ${path} failed: ${error.message}`);
-  console.log(`Uploaded ${path} (${bytes.length} bytes)`);
 }
 
 /**
@@ -100,13 +99,6 @@ export async function uploadFiles(
     const item = byId.get(id);
     if (!item) continue;
     const result: UploadedPaths = {};
-    if (item.category === 'file' || item.image) {
-      console.log(
-        `[files] "${item.title}" type=${item.type} mime=${item.mimeType} size=${item.fileSize} ` +
-          `fileUri=${item.fileUri} image=${item.image} filePath=${row.file_path} thumb=${row.thumbnail_path}`
-      );
-    }
-
     if (item.attachments && item.attachments.length > 0) {
       // Several files: each goes to its own path, so two with the same name can't overwrite each other
       const files = getAttachments(item);
@@ -160,7 +152,6 @@ async function download(path: string, name: string): Promise<string | null> {
   }
   try {
     const uri = await saveDownload(data.signedUrl, name);
-    console.log(`Downloaded ${path}`);
     return uri;
   } catch (err) {
     console.warn(`Could not download ${path}:`, err);
@@ -187,9 +178,6 @@ export async function downloadFiles(
     if (!item) continue;
     const update: LocalFileUpdate = {};
 
-    if (row.file_path || row.thumbnail_path) {
-      console.log(`[files] restore "${row.title}" filePath=${row.file_path} thumb=${row.thumbnail_path} local=${item.fileUri}`);
-    }
     const haveFile = !!item.fileUri && (isRemoteUri(item.fileUri) || (await localFileExists(item.fileUri)));
     if (row.file_path && !haveFile) {
       const uri = await download(row.file_path, `${id}-${safeName(row.file_name ?? 'file')}`);

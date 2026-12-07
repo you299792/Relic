@@ -67,9 +67,10 @@ export async function signInWithBrowser(
   });
   if (error || !data.url) return { error: error?.message ?? 'Could not start sign in.', cancelled: false };
 
-  console.log(`[auth] ${provider} redirectTo=${redirectTo}`);
+  // The addresses carry the one-time sign-in code, so they are only logged while developing
+  if (__DEV__) console.log(`[auth] ${provider} redirectTo=${redirectTo}`);
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-  console.log(`[auth] browser closed: ${result.type}${'url' in result ? ` url=${result.url}` : ''}`);
+  if (__DEV__) console.log(`[auth] browser closed: ${result.type}${'url' in result ? ` url=${result.url}` : ''}`);
   if (result.type !== 'success') return { error: null, cancelled: true };
   return { error: await sessionFromUrl(result.url), cancelled: false };
 }
