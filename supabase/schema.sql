@@ -119,6 +119,8 @@ create table public.items (
   deleted_at    timestamptz,
   -- set when deleted together with a folder: that folder's id
   deleted_with  uuid,
+  -- set while the item is hidden from Home and folders (website only so far)
+  hidden_at     timestamptz,
   unique (user_id, id),
   foreign key (user_id, collection_id)
     references public.collections (user_id, id) on delete set null (collection_id),
