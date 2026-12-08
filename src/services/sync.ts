@@ -99,6 +99,24 @@ let epoch = 0;
 /** Thrown inside a sync that was stopped partway, to unwind without writing anything more. */
 class SyncCancelled extends Error {}
 
+class AccountDeleted extends Error {
+  constructor() {
+    super('This account no longer exists. Your items are still on this phone.');
+  }
+}
+
+/**
+ * A login keeps working for up to an hour after its account is deleted elsewhere, and the
+ * account then reads as empty. Without this check the merge would take that as "everything
+ * was deleted" and remove it from this device too.
+ */
+async function assertAccountExists(uid: string) {
+  const { data, error } = await supabase.auth.getUser();
+  if (error?.code === 'user_not_found') throw new AccountDeleted();
+  if (error) throw new Error(error.message);
+  if (data.user?.id !== uid) throw new SyncCancelled();
+}
+
 /** Runs jobs one at a time, so a push never overlaps a merge. */
 function enqueue<T>(job: () => Promise<T>): Promise<T> {
   const run = queue.then(job);
@@ -159,6 +177,8 @@ async function tracked(job: () => Promise<void>) {
     }
     console.error('Sync failed:', err);
     setStatus({ syncing: false, error: err instanceof Error ? err.message : 'Sync failed' });
+    // Not awaited: this job is still in the queue that forgetting the account waits for
+    if (err instanceof AccountDeleted) void leaveDeletedAccount();
   }
 }
 
@@ -465,6 +485,8 @@ async function fullSync(uid: string, strict = false) {
 
     run.check();
     const remote = await fetchRemote();
+    // After reading, so a deletion that happened just before can't slip through
+    await assertAccountExists(uid);
     const base = await loadBase(uid);
     run.check();
 
@@ -774,6 +796,18 @@ export async function forgetAccount(uid: string, keep: boolean) {
   }
   await AsyncStorage.removeItem(baseKey(uid));
   await AsyncStorage.removeItem(flagKey(uid));
+}
+
+/** The account was deleted on the website or another device: keeps the items here and signs out. */
+async function leaveDeletedAccount() {
+  const uid = activeUser;
+  if (!uid) return;
+  try {
+    await forgetAccount(uid, true);
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch (err) {
+    console.error('Failed to leave the deleted account:', err);
+  }
 }
 
 /** Called on sign out. */
