@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { withFrom } from '../../utils/nav';
 import { attachmentNames } from '../../utils/attachments';
 import { useItems } from '../../hooks/useItems';
+import { isHidden } from '../../utils/hidden';
 import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import { useCollections, COLLECTION_COLORS } from '../../hooks/useCollections';
 import { FAB } from '../../components/ui/fab';
@@ -22,12 +23,13 @@ export default function CollectionsScreen() {
   const [createVisible, setCreateVisible] = useState(false);
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
+  const shown = items.filter((i) => !isHidden(i));
 
   const toRow = (c: (typeof collections)[number], caption?: string): FolderRowData => ({
     id: c.id,
     name: c.name,
     color: c.color,
-    itemCount: items.filter((i) => i.collectionId === c.id).length,
+    itemCount: shown.filter((i) => i.collectionId === c.id).length,
     folderCount: collections.filter((x) => x.parentId === c.id).length,
     caption,
   });
@@ -46,7 +48,7 @@ export default function CollectionsScreen() {
   // Only items that live inside a folder are searchable here
   const matchedItems = !q
     ? []
-    : items
+    : shown
         .filter((i) => i.collectionId && collections.some((c) => c.id === i.collectionId))
         .filter((i) =>
           [i.title, i.note, i.url, ...attachmentNames(i), i.source, ...(i.tags ?? [])]
@@ -139,7 +141,7 @@ export default function CollectionsScreen() {
         </View>
 
         {/* --- MATCHING ITEMS INSIDE FOLDERS --- */}
-        {q && matchedItems.length > 0 && (
+        {!!q && matchedItems.length > 0 && (
           <View className="mt-6">
             <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-3">
               ITEMS IN FOLDERS
@@ -174,7 +176,7 @@ export default function CollectionsScreen() {
           </View>
         )}
 
-        {q && visibleFolders.length === 0 && matchedItems.length === 0 && (
+        {!!q && visibleFolders.length === 0 && matchedItems.length === 0 && (
           <View className="items-center py-16">
             <Text className="text-slate-800 dark:text-slate-100 text-lg font-bold mb-1">No results</Text>
             <Text className="text-slate-500 dark:text-slate-400 text-sm text-center px-10">

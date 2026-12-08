@@ -241,7 +241,7 @@ async function fetchRemote(): Promise<SyncState> {
     fetchAll('collections', 'id,name,color,parent_id,created_at,deleted_at,deleted_with', ['id']),
     fetchAll(
       'items',
-      'id,category,type,title,source,url,note,image_url,file_path,thumbnail_path,file_name,file_size,mime_type,attachments,collection_id,created_at,deleted_at,deleted_with',
+      'id,category,type,title,source,url,note,image_url,file_path,thumbnail_path,file_name,file_size,mime_type,attachments,collection_id,created_at,deleted_at,deleted_with,hidden_at',
       ['id']
     ),
     fetchAll('tags', 'id,name', ['id']),

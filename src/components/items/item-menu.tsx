@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Dimensions, ScrollView, View, Text, TouchableOpacity } from 'react-native';
-import { Check, ChevronLeft, Folder, FolderInput, MoreVertical, Pencil, Trash2 } from 'lucide-react-native';
+import { Check, ChevronLeft, Eye, EyeOff, Folder, FolderInput, MoreVertical, Pencil, Trash2 } from 'lucide-react-native';
 import { usePalette } from '../../hooks/usePalette';
 import { useCollections } from '../../hooks/useCollections';
 import { Collection } from '../../types/models';
@@ -14,6 +14,10 @@ interface ItemMenuProps {
   folderId?: string | null;
   /** Called with the chosen folder's id, or null for "No folder". */
   onMoveToFolder?: (folderId: string | null) => void | Promise<void>;
+  /** Whether the item is hidden now, which makes the entry read "Unhide". */
+  hidden?: boolean;
+  /** Adds "Hide" or "Unhide" to the menu. */
+  onToggleHidden?: () => void | Promise<void>;
   className?: string;
   style?: object;
   iconColor?: string;
@@ -25,6 +29,8 @@ export function ItemMenu({
   onDelete,
   folderId,
   onMoveToFolder,
+  hidden,
+  onToggleHidden,
   className = 'bg-white/90 dark:bg-slate-900/90 w-9 h-9 rounded-full items-center justify-center',
   style,
   iconColor,
@@ -120,6 +126,23 @@ export function ItemMenu({
                       <FolderInput size={18} color="#4F46E5" />
                     </View>
                     <Text className="text-slate-800 dark:text-slate-100 text-base font-semibold">Move to folder</Text>
+                  </TouchableOpacity>
+                )}
+                {onToggleHidden && (
+                  <TouchableOpacity
+                    onPress={async () => {
+                      close();
+                      await onToggleHidden();
+                    }}
+                    activeOpacity={0.7}
+                    className="flex-row items-center gap-3 py-3.5"
+                  >
+                    <View className="bg-indigo-50 dark:bg-indigo-950 w-10 h-10 rounded-full items-center justify-center">
+                      {hidden ? <Eye size={18} color="#4F46E5" /> : <EyeOff size={18} color="#4F46E5" />}
+                    </View>
+                    <Text className="text-slate-800 dark:text-slate-100 text-base font-semibold">
+                      {hidden ? 'Unhide' : 'Hide'}
+                    </Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity

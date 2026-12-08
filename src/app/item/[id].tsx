@@ -49,6 +49,8 @@ import { MediaGrid, MediaViewer, type MediaFile } from '../../components/items/m
 import { AddFilesSheet } from '../../components/items/add-files-sheet';
 import { RelatedItems } from '../../components/items/related-items';
 import { FolderBadge } from '../../components/items/folder-badge';
+import { HiddenBadge } from '../../components/items/hidden-badge';
+import { isHidden, toggledHidden } from '../../utils/hidden';
 import { LinkPickerModal } from '../../components/items/link-picker-modal';
 import { getTypeMeta } from '../../components/items/type-meta';
 import { useItemLinks } from '../../hooks/useItemLinks';
@@ -425,6 +427,8 @@ export default function ItemDetailScreen() {
             onDelete={handleDelete}
             folderId={item.collectionId}
             onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
+            hidden={isHidden(item)}
+            onToggleHidden={() => updateItem(item.id, toggledHidden(item))}
             className="bg-white dark:bg-slate-900 w-11 h-11 rounded-full items-center justify-center"
             style={softShadow}
             iconColor={colors.iconStrong}
@@ -541,10 +545,11 @@ export default function ItemDetailScreen() {
           </View>
         </View>
 
-        {/* --- FOLDER --- */}
-        {folder && (
-          <View className="mb-3">
+        {/* --- FOLDER AND HIDDEN --- */}
+        {(folder || isHidden(item)) && (
+          <View className="flex-row flex-wrap gap-2 mb-3">
             <FolderBadge folder={folder} large />
+            {isHidden(item) && <HiddenBadge />}
           </View>
         )}
 

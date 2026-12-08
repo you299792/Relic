@@ -1,8 +1,9 @@
 import React from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
-import { Folder } from 'lucide-react-native';
+import { EyeOff, Folder } from 'lucide-react-native';
 import { getTypeMeta } from '../items/type-meta';
 import { RelicItem } from '../../types/models';
+import { isHidden } from '../../utils/hidden';
 
 interface SearchResultCardProps {
   item: RelicItem;
@@ -58,6 +59,12 @@ export function SearchResultCard({ item, folderName, onPress }: SearchResultCard
               </Text>
             </View>
           ) : null}
+          {isHidden(item) && (
+            <View className="flex-row items-center gap-1">
+              <EyeOff color="#94A3B8" size={12} />
+              <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Hidden</Text>
+            </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>

@@ -30,6 +30,7 @@ import {
   Moon,
   Trash2,
   Tag,
+  EyeOff,
   HelpCircle,
   Info,
   KeyRound,
@@ -360,6 +361,13 @@ export default function MenuScreen() {
             subtitle="Rename or delete existing tags"
             color="#F59E0B" // Amber
             onPress={() => router.push('/tags')}
+          />
+          <MenuItem
+            icon={EyeOff}
+            title="Hidden"
+            subtitle="Kept off Home and folders"
+            color="#64748B" // Slate
+            onPress={() => router.push('/hidden')}
           />
           <MenuItem 
             icon={Trash2} 

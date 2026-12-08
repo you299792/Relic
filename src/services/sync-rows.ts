@@ -38,6 +38,7 @@ export interface ItemRow {
   created_at: string;
   deleted_at: string | null;
   deleted_with: string | null;
+  hidden_at: string | null;
   tags: string[];
 }
 
@@ -154,6 +155,7 @@ export function makeItemRow(r: Record<string, unknown>, tags: unknown): ItemRow 
     created_at: iso(r.created_at) ?? EPOCH,
     deleted_at: iso(r.deleted_at),
     deleted_with: str(r.deleted_with),
+    hidden_at: iso(r.hidden_at),
     tags: cleanTags(tags),
   };
 }
@@ -214,6 +216,7 @@ export const itemToRow = (item: RelicItem): ItemRow =>
       created_at: item.createdAt,
       deleted_at: item.deletedAt,
       deleted_with: item.deletedWith,
+      hidden_at: item.hiddenAt,
     },
     item.tags
   );
@@ -274,6 +277,7 @@ export function rowToItem(row: ItemRow, existing?: RelicItem): RelicItem {
     savedAt: existing?.savedAt ?? '',
     deletedAt: row.deleted_at,
     deletedWith: row.deleted_with,
+    hiddenAt: row.hidden_at,
   };
 }
 
@@ -530,7 +534,7 @@ export const keepEverything = (mine: SyncState, merged: SyncState): SyncState =>
 export function upgradeSerializedItem(json: string): string {
   try {
     const row = JSON.parse(json) as Record<string, unknown>;
-    if ('attachments' in row) return json;
+    if ('attachments' in row && 'hidden_at' in row) return json;
     return JSON.stringify(makeItemRow(row, row.tags));
   } catch {
     return json;

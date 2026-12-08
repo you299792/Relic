@@ -38,6 +38,7 @@ import { FileCountBadge } from './file-count-badge';
 import { FolderRow, FolderRowData } from '../collections/folder-row';
 import { RelationBadge } from './relation-badge';
 import { FolderBadge } from './folder-badge';
+import { isHidden, toggledHidden } from '../../utils/hidden';
 import { useCollections } from '../../hooks/useCollections';
 import { useItems } from '../../hooks/useItems';
 import { useItemLinks } from '../../hooks/useItemLinks';
@@ -129,7 +130,8 @@ export interface FeedStat {
 interface ItemFeedProps {
   items: RelicItem[];
   onDeleteItem: (id: string) => void | Promise<void>;
-  onAdd: () => void;
+  /** Adds the floating + button. */
+  onAdd?: () => void;
   title: string;
   subtitle: string;
   onBack?: () => void;
@@ -312,6 +314,8 @@ export function ItemFeed({
             onDelete={() => deleteItem(item.id)}
             folderId={item.collectionId}
             onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
+            hidden={isHidden(item)}
+            onToggleHidden={() => updateItem(item.id, toggledHidden(item))}
             className="w-7 h-7 rounded-full items-center justify-center"
           />
         </View>
@@ -370,6 +374,8 @@ export function ItemFeed({
               onDelete={() => deleteItem(item.id)}
               folderId={item.collectionId}
               onMoveToFolder={(folderId) => updateItem(item.id, { collectionId: folderId })}
+              hidden={isHidden(item)}
+              onToggleHidden={() => updateItem(item.id, toggledHidden(item))}
               className="w-8 h-8 rounded-full items-center justify-center"
             />
           </View>
@@ -574,7 +580,7 @@ export function ItemFeed({
               </View>
               <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mb-1">No items found</Text>
               <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">
-                {q ? `Nothing here matches "${query.trim()}".` : `There are no ${activeFilter.toLowerCase()} here yet. ${emptyHint}`}
+                {q ? `Nothing here matches "${query.trim()}".` : `There are no ${activeFilter === 'All' ? 'items' : activeFilter.toLowerCase()} here yet. ${emptyHint}`}
               </Text>
             </View>
           ) : viewMode === 'grid' ? (
@@ -620,10 +626,12 @@ export function ItemFeed({
       </BottomSheet>
 
       {/* --- FLOATING ACTION BUTTON (FAB) --- */}
-      <FAB
-        onPress={onAdd}
-        accessibilityLabel="Create archive item"
-      />
+      {onAdd && (
+        <FAB
+          onPress={onAdd}
+          accessibilityLabel="Create archive item"
+        />
+      )}
 
     </SafeAreaView>
   );

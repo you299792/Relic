@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Trash2, FolderPlus, StickyNote, FileUp, Link as LinkIcon } from 'lucide-react-native';
 import { goBackOr, withFrom } from '../../utils/nav';
 import { useItems } from '../../hooks/useItems';
+import { isHidden } from '../../utils/hidden';
 import { useCollections } from '../../hooks/useCollections';
 import { ItemFeed } from '../../components/items/item-feed';
 import { CreateFolderModal } from '../../components/collections/create-folder-modal';
@@ -58,14 +59,16 @@ export default function CollectionScreen() {
     );
   }
 
-  const folderItems = items.filter((i) => i.collectionId === collection.id);
+  const shown = items.filter((i) => !isHidden(i));
+  const folderItems = shown.filter((i) => i.collectionId === collection.id);
+  const hiddenCount = items.filter((i) => i.collectionId === collection.id && isHidden(i)).length;
   const subfolders = collections
     .filter((c) => c.parentId === collection.id)
     .map((c) => ({
       id: c.id,
       name: c.name,
       color: c.color,
-      itemCount: items.filter((i) => i.collectionId === c.id).length,
+      itemCount: shown.filter((i) => i.collectionId === c.id).length,
       folderCount: collections.filter((x) => x.parentId === c.id).length,
     }));
 
@@ -87,7 +90,10 @@ export default function CollectionScreen() {
       <ItemFeed
         title={collection.name}
         currentFolderId={collection.id}
-        subtitle={folderSummary({ itemCount: folderItems.length, folderCount: subfolders.length })}
+        subtitle={
+          folderSummary({ itemCount: folderItems.length, folderCount: subfolders.length }) +
+          (hiddenCount ? ` · ${hiddenCount} hidden` : '')
+        }
         items={folderItems}
         subfolders={subfolders}
         onOpenFolder={(fid) => router.push(`/collection/${fid}`)}
