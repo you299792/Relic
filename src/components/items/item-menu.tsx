@@ -187,19 +187,24 @@ function folderRows(folders: Collection[]): { folder: Collection; depth: number 
 }
 
 /** The "Move to folder" view of the menu. Only mounted while the sheet is open. */
-function FolderList({
+export function FolderList({
   currentId,
   onBack,
   onSelect,
 }: {
-  currentId: string | null;
+  currentId?: string | null;
   onBack: () => void;
   onSelect: (folderId: string | null) => void;
 }) {
   const { collections } = useCollections();
   const rows = useMemo(() => folderRows(collections), [collections]);
   // An item whose folder was deleted counts as having no folder
-  const selectedId = rows.some((r) => r.folder.id === currentId) ? currentId : null;
+  const selectedId =
+    currentId === undefined
+      ? undefined
+      : rows.some((r) => r.folder.id === currentId)
+        ? currentId
+        : null;
 
   return (
     <>
