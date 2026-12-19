@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { goBackOr } from '../utils/nav';
-import { ArrowLeft, ChevronRight, Folder, LucideIcon, RotateCcw, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronRight, Folder, ListChecks, LucideIcon, RotateCcw, Trash2, X } from 'lucide-react-native';
 import { restoreItem, useItems } from '../hooks/useItems';
 import { useCollections } from '../hooks/useCollections';
 import {
@@ -42,6 +42,9 @@ interface TrashRowProps {
   onRestore: () => void;
   onDeleteForever: () => void;
   onOpen?: () => void;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelection?: () => void;
 }
 
 function TrashRow({
@@ -54,18 +57,27 @@ function TrashRow({
   onRestore,
   onDeleteForever,
   onOpen,
+  selectionMode = false,
+  selected = false,
+  onToggleSelection,
 }: TrashRowProps) {
   const left = daysLeft(deletedAt, now);
   return (
-    <View className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 mb-2.5" style={softShadow}>
+    <View className={`bg-white dark:bg-slate-900 rounded-2xl p-3.5 mb-2.5 border ${selected ? 'border-indigo-500' : 'border-transparent'}`} style={softShadow}>
       <TouchableOpacity
-        onPress={onOpen}
-        disabled={!onOpen}
+        onPress={selectionMode ? onToggleSelection : onOpen}
+        disabled={selectionMode ? !onToggleSelection : !onOpen}
         activeOpacity={0.75}
-        accessibilityRole={onOpen ? 'button' : undefined}
-        accessibilityLabel={onOpen ? `View details for ${title}` : undefined}
+        accessibilityRole={selectionMode || onOpen ? 'button' : undefined}
+        accessibilityLabel={selectionMode ? `${selected ? 'Deselect' : 'Select'} ${title}` : onOpen ? `View details for ${title}` : undefined}
+        accessibilityState={selectionMode ? { selected } : undefined}
         className="flex-row items-center gap-3"
       >
+        {selectionMode ? (
+          <View className={`h-6 w-6 items-center justify-center rounded-md border ${selected ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300 dark:border-slate-600'}`}>
+            {selected ? <Check size={15} color="#FFFFFF" strokeWidth={3} /> : null}
+          </View>
+        ) : null}
         <View className="p-2.5 rounded-xl" style={{ backgroundColor: `${color}15` }}>
           <Icon size={18} color={color} />
         </View>
@@ -83,12 +95,12 @@ function TrashRow({
           >
             {plural(left, 'day')} left
           </Text>
-          {onOpen ? <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold mt-1">Tap to view details</Text> : null}
+          {!selectionMode && onOpen ? <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold mt-1">Tap to view details</Text> : null}
         </View>
-        {onOpen ? <ChevronRight size={18} color="#94A3B8" /> : null}
+        {!selectionMode && onOpen ? <ChevronRight size={18} color="#94A3B8" /> : null}
       </TouchableOpacity>
 
-      <View className="flex-row gap-2.5 mt-3">
+      {!selectionMode ? <View className="flex-row gap-2.5 mt-3">
         <TouchableOpacity
           onPress={onRestore}
           activeOpacity={0.8}
@@ -109,7 +121,7 @@ function TrashRow({
           <Trash2 size={14} color="#EF4444" />
           <Text className="text-red-500 dark:text-red-400 text-xs font-bold">Delete forever</Text>
         </TouchableOpacity>
-      </View>
+      </View> : null}
     </View>
   );
 }
@@ -136,6 +148,21 @@ export default function TrashScreen() {
   const countDeletedWith = (rootId: string) =>
     trashedItems.filter((i) => i.deletedWith === rootId).length;
   const isEmpty = looseItems.length === 0 && trashedFolders.length === 0;
+  const entryIds = [
+    ...trashedFolders.map((folder) => `folder:${folder.id}`),
+    ...looseItems.map((item) => `item:${item.id}`),
+  ];
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const selectedFolderIds = trashedFolders
+    .filter((folder) => selectedIds.has(`folder:${folder.id}`))
+    .map((folder) => folder.id);
+  const selectedItemIds = looseItems
+    .filter((item) => selectedIds.has(`item:${item.id}`))
+    .map((item) => item.id);
+  const selectedCount = selectedFolderIds.length + selectedItemIds.length;
+  const allSelected = entryIds.length > 0 && entryIds.every((id) => selectedIds.has(id));
 
   const goBack = () => goBackOr('/menu');
   const [now, setNow] = useState(() => Date.now());
@@ -167,6 +194,78 @@ export default function TrashScreen() {
       () => emptyTrash().catch((err) => console.error('Failed to empty the trash:', err))
     );
 
+  const toggleSelection = (id: string) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const cancelSelection = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const restoreSelected = async () => {
+    setBusy(true);
+    const failed = new Set<string>();
+    for (const id of selectedFolderIds) {
+      try {
+        await restoreFolder(id);
+      } catch (error) {
+        console.error(`Failed to restore folder ${id}:`, error);
+        failed.add(`folder:${id}`);
+      }
+    }
+    for (const id of selectedItemIds) {
+      try {
+        await restoreItem(id);
+      } catch (error) {
+        console.error(`Failed to restore item ${id}:`, error);
+        failed.add(`item:${id}`);
+      }
+    }
+    setBusy(false);
+    setSelectedIds(failed);
+    if (failed.size === 0) setSelectionMode(false);
+    else Alert.alert('Some entries could not be restored', 'The failed entries remain selected so you can try again.');
+  };
+
+  const confirmDeleteSelected = () =>
+    confirmDestructive(
+      'Delete selected entries forever?',
+      `${selectedCount} selected ${selectedCount === 1 ? 'entry will' : 'entries will'} be permanently deleted, along with related items and relationships. This can’t be undone.`,
+      'Delete forever',
+      () => {
+        void (async () => {
+          setBusy(true);
+          const failed = new Set<string>();
+          for (const id of selectedFolderIds) {
+            try {
+              await deleteFolderForever(id);
+            } catch (error) {
+              console.error(`Failed to delete folder ${id}:`, error);
+              failed.add(`folder:${id}`);
+            }
+          }
+          for (const id of selectedItemIds) {
+            try {
+              await deleteItemsForever([id]);
+            } catch (error) {
+              console.error(`Failed to delete item ${id}:`, error);
+              failed.add(`item:${id}`);
+            }
+          }
+          setBusy(false);
+          setSelectedIds(failed);
+          if (failed.size === 0) setSelectionMode(false);
+          else Alert.alert('Some entries could not be deleted', 'The failed entries remain selected so you can try again.');
+        })();
+      }
+    );
+
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9] dark:bg-slate-950" edges={['top']}>
       <View className="flex-row items-center gap-3 px-5 pt-3 pb-3">
@@ -188,12 +287,68 @@ export default function TrashScreen() {
             Kept for {RETENTION_DAYS} days
           </Text>
         </View>
-        {!isEmpty && (
-          <TouchableOpacity onPress={confirmEmpty} hitSlop={8} accessibilityRole="button">
-            <Text className="text-red-500 dark:text-red-400 text-sm font-bold">Empty</Text>
-          </TouchableOpacity>
-        )}
+        {!isEmpty ? (
+          <View className="flex-row items-center gap-4">
+            {!selectionMode ? (
+              <TouchableOpacity
+                onPress={() => setSelectionMode(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Select deleted entries"
+              >
+                <ListChecks size={20} color={colors.iconStrong} />
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity onPress={confirmEmpty} disabled={busy} hitSlop={8} accessibilityRole="button">
+              <Text className="text-red-500 dark:text-red-400 text-sm font-bold">Empty</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </View>
+
+      {selectionMode && !isEmpty ? (
+        <View className="mx-5 mb-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+          <View className="flex-row flex-wrap items-center gap-2">
+            <TouchableOpacity
+              onPress={() => setSelectedIds(allSelected ? new Set() : new Set(entryIds))}
+              disabled={busy}
+              accessibilityRole="button"
+              className="flex-row items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700"
+            >
+              <Check size={15} color="#6366F1" />
+              <Text className="text-xs font-bold text-slate-700 dark:text-slate-200">{allSelected ? 'Clear all' : 'Select all'}</Text>
+            </TouchableOpacity>
+            <Text className="flex-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{selectedCount} selected</Text>
+            <TouchableOpacity
+              onPress={() => void restoreSelected()}
+              disabled={busy || selectedCount === 0}
+              accessibilityRole="button"
+              className="flex-row items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 opacity-100 disabled:opacity-40"
+            >
+              <RotateCcw size={14} color="#FFFFFF" />
+              <Text className="text-xs font-bold text-white">Restore</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={confirmDeleteSelected}
+              disabled={busy || selectedCount === 0}
+              accessibilityRole="button"
+              className="flex-row items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-50 px-3 py-2 opacity-100 dark:bg-red-950 disabled:opacity-40"
+            >
+              <Trash2 size={14} color="#EF4444" />
+              <Text className="text-xs font-bold text-red-500 dark:text-red-400">Delete</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={cancelSelection}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel selection"
+              className="h-9 w-9 items-center justify-center rounded-xl"
+            >
+              <X size={17} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : null}
 
       {isEmpty ? (
         <View className="flex-1 items-center justify-center px-10 -mt-16">
@@ -221,6 +376,9 @@ export default function TrashScreen() {
               detail={folderDetail(folder.id)}
               deletedAt={folder.deletedAt!}
               now={now}
+              selectionMode={selectionMode}
+              selected={selectedIds.has(`folder:${folder.id}`)}
+              onToggleSelection={() => toggleSelection(`folder:${folder.id}`)}
               onRestore={() =>
                 restoreFolder(folder.id).catch((err) =>
                   console.error('Failed to restore folder:', err)
@@ -251,6 +409,9 @@ export default function TrashScreen() {
               title={item.title}
               deletedAt={item.deletedAt!}
               now={now}
+              selectionMode={selectionMode}
+              selected={selectedIds.has(`item:${item.id}`)}
+              onToggleSelection={() => toggleSelection(`item:${item.id}`)}
               onOpen={() => router.push(`/trash-item/${item.id}` as Href)}
               onRestore={() => restoreItem(item.id)}
               onDeleteForever={() =>

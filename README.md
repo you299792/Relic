@@ -13,7 +13,7 @@ Relic is **local-first**. Everything works offline and is stored on your device.
 - **Organise:** tags, nested collections, search with recent searches, grid and list views, and sorting.
 - **Manage tags:** see every tag with its item count, rename it everywhere, merge two tags, or delete one.
 - **Relationships:** link items together and explore them in an interactive force-directed graph.
-- **Trash:** open deleted items to review their details, links, notes, tags and available media previews; restore them or permanently delete them before they expire.
+- **Trash:** open deleted items to review their details, links, notes, tags and available media previews; restore them or permanently delete them before they expire. Select multiple entries to restore or permanently delete them together.
 - **Open files:** documents open in Google Drive or a chooser on Android and in an in-app viewer on iOS.
 - **Accounts:** email and password, Google sign-in, and password reset by email.
 - **Cloud sync:** automatic when you are online and signed in, including files and thumbnails.
