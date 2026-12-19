@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Trash2, FolderPlus, StickyNote, FileUp, Link as LinkIcon } from 'lucide-react-native';
+import { Trash2, FolderPlus, StickyNote, FileUp, Link as LinkIcon, ListPlus } from 'lucide-react-native';
 import { goBackOr, withFrom } from '../../utils/nav';
 import { useItems } from '../../hooks/useItems';
 import { isHidden } from '../../utils/hidden';
@@ -14,6 +14,7 @@ import { DeleteFolderModal } from '../../components/collections/delete-folder-mo
 import { BottomSheet } from '../../components/ui/bottom-sheet';
 import { trashFolder } from '../../services/trash';
 import { folderTreeIds } from '../../utils/trash';
+import { AddExistingItemsPicker } from '../../components/collections/add-existing-items-picker';
 
 const softShadow = {
   shadowColor: '#64748B',
@@ -33,11 +34,11 @@ const ADD_OPTIONS = [
 export default function CollectionScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { items, deleteItem } = useItems();
+  const { items, deleteItem, moveItems, loading: itemsLoading } = useItems();
   const { collections, loading, addCollection } = useCollections();
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [createVisible, setCreateVisible] = useState(false);
-  const [addMenuVisible, setAddMenuVisible] = useState(false);
+  const [addSheetMode, setAddSheetMode] = useState<'menu' | 'existing' | null>(null);
 
   const collection = collections.find((c) => c.id === id);
   const goBack = () =>
@@ -100,8 +101,8 @@ export default function CollectionScreen() {
         onBack={goBack}
         searchPlaceholder={`Search in ${collection.name}`}
         onDeleteItem={deleteItem}
-        onAdd={() => setAddMenuVisible(true)}
-        emptyHint="Tap the + button to add a note, file, link or folder."
+        onAdd={() => setAddSheetMode('menu')}
+        emptyHint="Tap + to add a new item or add items you’ve already saved."
         headerRight={
             <TouchableOpacity
               onPress={() => setDeleteVisible(true)}
@@ -113,7 +114,24 @@ export default function CollectionScreen() {
             </TouchableOpacity>
         }
       />
-      <BottomSheet visible={addMenuVisible} onClose={() => setAddMenuVisible(false)}>
+      <BottomSheet
+        visible={addSheetMode !== null}
+        onClose={() => setAddSheetMode(null)}
+        heightFraction={addSheetMode === 'existing' ? 0.88 : undefined}
+      >
+        {addSheetMode === 'existing' ? (
+          <AddExistingItemsPicker
+            folderId={collection.id}
+            folderName={collection.name}
+            items={items}
+            collections={collections}
+            loading={itemsLoading}
+            onBack={() => setAddSheetMode('menu')}
+            onClose={() => setAddSheetMode(null)}
+            onAdd={(ids) => moveItems(ids, collection.id)}
+          />
+        ) : (
+          <>
             <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-extrabold tracking-widest mb-2">
               ADD TO {collection.name.toUpperCase()}
             </Text>
@@ -125,7 +143,7 @@ export default function CollectionScreen() {
                   activeOpacity={0.7}
                   className="flex-row items-center py-3"
                   onPress={() => {
-                    setAddMenuVisible(false);
+                    setAddSheetMode(null);
                     if (opt.key === 'folder') setCreateVisible(true);
                     else router.push(
                         withFrom('/item/create', `/collection/${collection.id}`, {
@@ -142,6 +160,20 @@ export default function CollectionScreen() {
                 </TouchableOpacity>
               );
             })}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              className="flex-row items-center py-3"
+              onPress={() => setAddSheetMode('existing')}
+            >
+              <View className="bg-indigo-50 dark:bg-indigo-950 p-3 rounded-xl mr-4">
+                <ListPlus color="#4F46E5" size={20} />
+              </View>
+              <Text className="text-slate-800 dark:text-slate-100 text-base font-semibold">
+                Add existing items
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
       </BottomSheet>
       <DeleteFolderModal
         visible={deleteVisible}

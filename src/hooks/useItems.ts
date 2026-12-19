@@ -15,6 +15,7 @@ import { checkDuplicateItem } from '../services/duplicate';
 import { isDeleted } from '../utils/trash';
 import { uuid } from '../utils/uuid';
 import { deriveLinkMeta, toWebUrl } from '../utils/url';
+import { isHidden } from '../utils/hidden';
 
 const STORAGE_KEY = '@relic_items_archive_v1';
 
@@ -347,12 +348,26 @@ export function useItems() {
     []
   );
 
+  const moveItems = useCallback(
+    (ids: ReadonlySet<string>, collectionId: string) =>
+      mutate((all) => {
+        const canMove = (item: RelicItem) =>
+          ids.has(item.id) && !isDeleted(item) && !isHidden(item);
+        if (!all.some(canMove)) return all;
+        return all.map((item) =>
+          canMove(item) ? { ...item, collectionId } : item
+        );
+      }),
+    []
+  );
+
   return {
     items,
     trashedItems,
     loading,
     addItem,
     updateItem,
+    moveItems,
     deleteItem,
     checkDuplicate,
   };
