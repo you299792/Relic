@@ -130,7 +130,6 @@ export function ItemFeed({
           selectionMode={selection.selectionMode}
           selectedCount={selection.selectedCount}
           onStartSelection={() => selection.start()}
-          onCancelSelection={selection.clear}
           viewMode={viewMode}
           onToggleView={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
           sortKey={sortKey}
@@ -204,6 +203,7 @@ export function ItemFeed({
         iconColor={colors.icon}
         onMoveVisibleChange={selection.setMoveVisible}
         onMove={selection.moveSelected}
+        onCancelSelection={selection.clear}
         onHide={() => void selection.hideSelected()}
         onDelete={selection.confirmDeleteSelected}
         onUndo={() => void selection.undo()}

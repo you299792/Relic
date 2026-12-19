@@ -18,7 +18,6 @@ interface ItemFeedControlsProps {
   selectionMode: boolean;
   selectedCount: number;
   onStartSelection: () => void;
-  onCancelSelection: () => void;
   viewMode: ViewMode;
   onToggleView: () => void;
   sortKey: SortKey;
@@ -45,7 +44,6 @@ export function ItemFeedControls({
   selectionMode,
   selectedCount,
   onStartSelection,
-  onCancelSelection,
   viewMode,
   onToggleView,
   sortKey,
@@ -96,17 +94,6 @@ export function ItemFeedControls({
               <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 font-medium flex-1" numberOfLines={1}>
                 {selectionMode ? `${selectedCount} selected` : subtitle}
               </Text>
-              {selectionMode && (
-                <TouchableOpacity
-                  onPress={onCancelSelection}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel selection"
-                  className="ml-3 flex-row items-center gap-1"
-                >
-                  <X size={15} color="#6366F1" />
-                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">Cancel</Text>
-                </TouchableOpacity>
-              )}
             </View>
           </View>
         </View>
