@@ -6,10 +6,9 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useColorScheme, View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { SyncBootstrap } from '@/components/sync-bootstrap';
 import { AuthProvider } from '@/context/AuthContext';
 import { usePalette } from '@/hooks/usePalette';
@@ -22,7 +21,17 @@ SplashScreen.preventAutoHideAsync();
 function RootLayout() {
   const colorScheme = useColorScheme();
   const colors = usePalette();
+  const splashHidden = useRef(false);
   useTrashCleanup();
+
+  const hideSplash = useCallback(() => {
+    if (splashHidden.current) return;
+    splashHidden.current = true;
+    void SplashScreen.hideAsync().catch((error) => {
+      splashHidden.current = false;
+      console.error('Failed to hide the native splash screen:', error);
+    });
+  }, []);
 
   // The colour behind every screen. Without it the phone's own window shows through for a
   // frame while a screen slides, which is a white flash in the middle of going back.
@@ -42,10 +51,9 @@ function RootLayout() {
       <SyncBootstrap />
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <AnimatedSplashOverlay />
         {/* The tabs are one screen of this stack; every other screen is pushed on top of them.
             Sliding in from the right means "one level deeper", and going back reverses it. */}
-        <View style={{ flex: 1, backgroundColor: colors.page }}>
+        <View onLayout={hideSplash} style={{ flex: 1, backgroundColor: colors.page }}>
           <Stack
             screenOptions={{
               headerShown: false,
