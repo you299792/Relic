@@ -96,17 +96,15 @@ export function ItemFeedControls({
               <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 font-medium flex-1" numberOfLines={1}>
                 {selectionMode ? `${selectedCount} selected` : subtitle}
               </Text>
-              {(selectionMode || visibleCount > 0) && (
+              {selectionMode && (
                 <TouchableOpacity
-                  onPress={selectionMode ? onCancelSelection : onStartSelection}
+                  onPress={onCancelSelection}
                   accessibilityRole="button"
-                  accessibilityLabel={selectionMode ? 'Cancel selection' : 'Select items'}
+                  accessibilityLabel="Cancel selection"
                   className="ml-3 flex-row items-center gap-1"
                 >
-                  {selectionMode ? <X size={15} color="#6366F1" /> : <ListChecks size={15} color="#6366F1" />}
-                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
-                    {selectionMode ? 'Cancel' : 'Select'}
-                  </Text>
+                  <X size={15} color="#6366F1" />
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">Cancel</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -131,6 +129,17 @@ export function ItemFeedControls({
             >
               <ArrowUpDown color={sortKey === 'newest' ? colors.icon : '#FFFFFF'} size={20} />
             </TouchableOpacity>
+            {visibleCount > 0 && (
+              <TouchableOpacity
+                onPress={onStartSelection}
+                className="bg-white dark:bg-slate-900 p-3 rounded-full"
+                style={softShadow}
+                accessibilityRole="button"
+                accessibilityLabel="Select items"
+              >
+                <ListChecks color={colors.icon} size={20} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               onPress={() => router.navigate('/search')}
               className="bg-white dark:bg-slate-900 p-3 rounded-full"
