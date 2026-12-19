@@ -6,6 +6,15 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import Animated, {
+  FadeOutUp,
+  interpolateColor,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { Check, FileText, HardDrive, Image as ImageIcon, Link as LinkIcon, Video } from 'lucide-react-native';
 import { formatSavedAt } from '../../utils/date';
 import { getAttachments } from '../../utils/attachments';
@@ -26,6 +35,7 @@ interface ItemFeedCardProps {
   viewMode: ViewMode;
   selectionMode: boolean;
   selected: boolean;
+  reduceMotion: boolean;
   folder?: Collection;
   currentFolderId?: string;
   relationCount: number;
@@ -90,6 +100,7 @@ export function ItemFeedCard({
   viewMode,
   selectionMode,
   selected,
+  reduceMotion,
   folder,
   currentFolderId,
   relationCount,
@@ -113,52 +124,89 @@ export function ItemFeedCard({
     !!item.thumbnailPath
       ? full
       : 96;
+  const selectionProgress = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    selectionProgress.value = withTiming(selected ? 1 : 0, {
+      duration: reduceMotion ? 0 : 150,
+    });
+  }, [reduceMotion, selected, selectionProgress]);
+
+  const selectionBorderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(
+      selectionProgress.value,
+      [0, 1],
+      ['transparent', '#6366F1']
+    ),
+  }));
+  const selectionStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(selectionMode ? 1 : 0, { duration: reduceMotion ? 0 : 140 }),
+    transform: [{ scale: withTiming(selectionMode ? 1 : 0.9, { duration: reduceMotion ? 0 : 140 }) }],
+  }));
+  const checkmarkStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(selected ? 1 : 0, { duration: reduceMotion ? 0 : 100 }),
+    transform: [
+      {
+        scale: reduceMotion
+          ? selected ? 1 : 0.75
+          : withSpring(selected ? 1 : 0.75, { damping: 18, stiffness: 260 }),
+      },
+    ],
+  }));
 
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      onPressIn={onPressIn}
-      onLongPress={onLongPress}
-      activeOpacity={0.9}
-      accessibilityRole={selectionMode ? 'checkbox' : 'button'}
-      accessibilityState={selectionMode ? { checked: selected } : undefined}
-      accessibilityLabel={selectionMode ? `${selected ? 'Deselect' : 'Select'} ${item.title}` : item.title}
-      className={`relative bg-white dark:bg-slate-900 rounded-[24px] overflow-hidden ${
-        viewMode === 'grid' ? 'mb-4' : 'mb-5'
-      } ${selectionMode && selected ? 'border-2 border-indigo-500' : ''}`}
-      style={shadow}
+    <Animated.View
+      className={viewMode === 'grid' ? 'mb-4' : 'mb-5'}
+      layout={reduceMotion ? undefined : LinearTransition.duration(180)}
+      exiting={reduceMotion ? undefined : FadeOutUp.duration(150)}
     >
-      <MediaSlot syncing={syncing} downloading={isDownloading} height={mediaHeight(viewMode === 'grid' ? 192 : 224)}>
-        {item.image && (
-          <Image
-            source={{ uri: item.image }}
-            className={viewMode === 'grid'
-              ? `w-full ${item.imgHeight && item.imgHeight !== 'h-0' ? item.imgHeight : 'h-48'}`
-              : 'w-full h-56'}
-            resizeMode="cover"
-          />
-        )}
-        {!item.image && isVideoItem(item) && (
-          <VideoThumbnail uri={item.fileUri!} className={viewMode === 'grid' ? 'h-48' : 'h-56'} />
-        )}
-      </MediaSlot>
+      <TouchableOpacity
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onLongPress={onLongPress}
+        activeOpacity={0.9}
+        accessibilityRole={selectionMode ? 'checkbox' : 'button'}
+        accessibilityState={selectionMode ? { checked: selected } : undefined}
+        accessibilityLabel={selectionMode ? `${selected ? 'Deselect' : 'Select'} ${item.title}` : item.title}
+        className="relative bg-white dark:bg-slate-900 rounded-[24px] overflow-hidden"
+        style={shadow}
+      >
+        <MediaSlot syncing={syncing} downloading={isDownloading} height={mediaHeight(viewMode === 'grid' ? 192 : 224)}>
+          {item.image && (
+            <Image
+              source={{ uri: item.image }}
+              className={viewMode === 'grid'
+                ? `w-full ${item.imgHeight && item.imgHeight !== 'h-0' ? item.imgHeight : 'h-48'}`
+                : 'w-full h-56'}
+              resizeMode="cover"
+            />
+          )}
+          {!item.image && isVideoItem(item) && (
+            <VideoThumbnail uri={item.fileUri!} className={viewMode === 'grid' ? 'h-48' : 'h-56'} />
+          )}
+        </MediaSlot>
 
-      {selectionMode && (
-        <View
+        <Animated.View
+          pointerEvents="none"
+          className="absolute inset-0 rounded-[24px] border-2"
+          style={[{ zIndex: 1 }, selectionBorderStyle]}
+        />
+
+        <Animated.View
           pointerEvents="none"
           className={`absolute right-3 top-3 h-7 w-7 rounded-lg border-2 items-center justify-center ${
             selected
               ? 'bg-indigo-600 border-indigo-600'
               : 'bg-white/90 dark:bg-slate-900/90 border-slate-300 dark:border-slate-500'
           }`}
-          style={{ zIndex: 2 }}
+          style={[{ zIndex: 2 }, selectionStyle]}
         >
-          {selected && <Check size={16} color="#FFFFFF" strokeWidth={3} />}
-        </View>
-      )}
+          <Animated.View style={checkmarkStyle}>
+            <Check size={16} color="#FFFFFF" strokeWidth={3} />
+          </Animated.View>
+        </Animated.View>
 
-      {viewMode === 'grid' ? (
-        <View className="p-4">
+        {viewMode === 'grid' ? (
+          <View className="p-4">
           <View className="flex-row items-center gap-1.5 mb-2.5">
             <View className="bg-indigo-50 dark:bg-indigo-950 p-1.5 rounded-lg">
               {renderItemIcon(item, 12)}
@@ -166,7 +214,9 @@ export function ItemFeedCard({
             <Text className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-widest flex-1" numberOfLines={1}>
               {item.source || item.category}
             </Text>
-            {!selectionMode && (
+            {selectionMode ? (
+              <View className="w-7 h-7" />
+            ) : (
               <ItemMenu
                 title={item.title}
                 onEdit={onEdit}
@@ -199,9 +249,9 @@ export function ItemFeedCard({
             <FileCountBadge count={getAttachments(item).length} />
             <RelationBadge count={relationCount} />
           </View>
-        </View>
-      ) : (
-        <View className="p-5">
+          </View>
+        ) : (
+          <View className="p-5">
           <View className="flex-row justify-between items-center mb-3">
             <View className="flex-row items-center gap-2">
               <View className="bg-indigo-50 dark:bg-indigo-950 p-2 rounded-lg">
@@ -215,7 +265,9 @@ export function ItemFeedCard({
               <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">
                 {formatSavedAt(item.createdAt, item.savedAt)}
               </Text>
-              {!selectionMode && (
+              {selectionMode ? (
+                <View className="w-8 h-8" />
+              ) : (
                 <ItemMenu
                   title={item.title}
                   onEdit={onEdit}
@@ -249,8 +301,9 @@ export function ItemFeedCard({
             <FileCountBadge count={getAttachments(item).length} showLabel />
             <RelationBadge count={relationCount} showLabel />
           </View>
-        </View>
-      )}
-    </TouchableOpacity>
+          </View>
+        )}
+      </TouchableOpacity>
+    </Animated.View>
   );
 }

@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { FileText } from 'lucide-react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { usePalette } from '../../hooks/usePalette';
 import { useTabBarScroll } from '../../hooks/use-tab-bar-scroll';
 import { useCollections } from '../../hooks/useCollections';
@@ -43,6 +44,7 @@ export function ItemFeed({
   const onTabBarScroll = useTabBarScroll();
   const colors = usePalette();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const { items: allItems, updateItem, updateItems, moveItems, deleteItems, setItemsHidden } = useItems();
   const { collections } = useCollections();
   const { getRelatedIds } = useItemLinks();
@@ -92,6 +94,7 @@ export function ItemFeed({
       viewMode={viewMode}
       selectionMode={selection.selectionMode}
       selected={selection.selectedIds.has(item.id)}
+      reduceMotion={reduceMotion}
       folder={
         item.collectionId === currentFolderId
           ? undefined

@@ -16,6 +16,7 @@ import Animated, {
   useSharedValue,
   withTiming,
   Easing,
+  useReducedMotion,
 } from 'react-native-reanimated';
 
 /** Bar height + bottom offset + shadow, so it fully clears the screen edge. */
@@ -23,15 +24,16 @@ const TAB_BAR_HIDE_DISTANCE = 130;
 
 function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: LucideIcon, label: string }) {
   const colors = usePalette();
+  const reduceMotion = useReducedMotion();
   const progress = useSharedValue(isActive ? 1 : 0);
 
   useEffect(() => {
     // Smooth, simple timing animation instead of a bouncy spring
     progress.value = withTiming(isActive ? 1 : 0, {
-      duration: 250,
+      duration: reduceMotion ? 0 : 250,
       easing: Easing.out(Easing.quad), // Smooth deceleration
     });
-  }, [isActive, progress]);
+  }, [isActive, progress, reduceMotion]);
 
   // Very subtle background animation
   const bgStyle = useAnimatedStyle(() => ({
@@ -69,6 +71,7 @@ function TabButton({ isActive, icon: Icon, label }: { isActive: boolean, icon: L
 export default function AppTabs() {
   const pathname = usePathname();
   const colors = usePalette();
+  const reduceMotion = useReducedMotion();
   // Keeps the bar above the phone's own navigation bar or gesture area
   const bottomInset = useSafeAreaInsets().bottom;
   const isActive = (path: string) => pathname === path;
@@ -90,7 +93,7 @@ export default function AppTabs() {
     transform: [
       {
         translateY: withTiming(tabBarHidden.value * (TAB_BAR_HIDE_DISTANCE + bottomInset), {
-          duration: 220,
+          duration: reduceMotion ? 0 : 220,
           easing: Easing.out(Easing.quad),
         }),
       },

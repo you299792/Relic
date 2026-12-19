@@ -10,6 +10,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 const OPEN_MS = 280;
 const CLOSE_MS = 200;
@@ -36,6 +37,7 @@ export function BottomSheet({
   heightFraction,
   children,
 }: BottomSheetProps) {
+  const reduceMotion = useReducedMotion();
   // Stays mounted while it slides away, so closing is animated too
   const [rendered, setRendered] = useState(visible);
   const [progress] = useState(() => new Animated.Value(0));
@@ -45,7 +47,7 @@ export function BottomSheet({
     if (!rendered) return;
     const animation = Animated.timing(progress, {
       toValue: visible ? 1 : 0,
-      duration: visible ? OPEN_MS : CLOSE_MS,
+      duration: reduceMotion ? 0 : visible ? OPEN_MS : CLOSE_MS,
       easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
       useNativeDriver: true,
     });
@@ -53,7 +55,7 @@ export function BottomSheet({
       if (finished && !visible) setRendered(false);
     });
     return () => animation.stop();
-  }, [visible, rendered, progress]);
+  }, [visible, rendered, progress, reduceMotion]);
 
   if (!rendered) return null;
 

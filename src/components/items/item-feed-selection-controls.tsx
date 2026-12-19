@@ -1,7 +1,15 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeInDown,
+  FadeInUp,
+  FadeOutDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  withTiming,
+} from 'react-native-reanimated';
 import { Check, Eye, EyeOff, FolderInput, Trash2, X } from 'lucide-react-native';
 import { BottomSheet } from '../ui/bottom-sheet';
 import { tabBarHidden } from '../../hooks/use-tab-bar-scroll';
@@ -45,11 +53,12 @@ export function ItemFeedSelectionControls({
   onUndo,
 }: ItemFeedSelectionControlsProps) {
   const bottomInset = useSafeAreaInsets().bottom;
+  const reduceMotion = useReducedMotion();
   const followsTabBar = useAnimatedStyle(() => ({
     transform: [
       {
         translateY: withTiming(tabBarHidden.value * ACTION_BAR_DROP, {
-          duration: 220,
+          duration: reduceMotion ? 0 : 220,
           easing: Easing.out(Easing.quad),
         }),
       },
@@ -67,20 +76,25 @@ export function ItemFeedSelectionControls({
 
       {visible && (
         <Animated.View
-          className="absolute left-4 right-4 rounded-2xl bg-white dark:bg-slate-900 p-2"
-          style={[
-            {
-              bottom: 108 + bottomInset,
-              shadowColor,
-              shadowOffset: { width: 0, height: 5 },
-              shadowOpacity: 0.14,
-              shadowRadius: 12,
-              elevation: 8,
-            },
-            followsTabBar,
-          ]}
+          entering={reduceMotion ? undefined : FadeInDown.duration(180)}
+          exiting={reduceMotion ? undefined : FadeOutDown.duration(140)}
+          className="absolute left-4 right-4"
+          style={{ bottom: 108 + bottomInset }}
         >
-          <View className="flex-row gap-1">
+          <Animated.View
+            className="rounded-2xl bg-white dark:bg-slate-900 p-2"
+            style={[
+              {
+                shadowColor,
+                shadowOffset: { width: 0, height: 5 },
+                shadowOpacity: 0.14,
+                shadowRadius: 12,
+                elevation: 8,
+              },
+              followsTabBar,
+            ]}
+          >
+            <View className="flex-row gap-1">
             <TouchableOpacity
               onPress={() => onMoveVisibleChange(true)}
               disabled={busy || selectedCount === 0}
@@ -124,12 +138,15 @@ export function ItemFeedSelectionControls({
               <X size={15} color={iconColor} />
               <Text className="text-slate-700 dark:text-slate-200 text-[11px] font-bold">Cancel</Text>
             </TouchableOpacity>
-          </View>
+            </View>
+          </Animated.View>
         </Animated.View>
       )}
 
       {notice && !visible && (
-        <View
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInUp.duration(160)}
+          exiting={reduceMotion ? undefined : FadeOutDown.duration(140)}
           className="absolute left-4 right-4"
           style={{ bottom: 184 + bottomInset }}
           accessibilityLiveRegion="polite"
@@ -150,7 +167,7 @@ export function ItemFeedSelectionControls({
               </TouchableOpacity>
             )}
           </View>
-        </View>
+        </Animated.View>
       )}
     </>
   );
