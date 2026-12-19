@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { goBackOr } from '../utils/nav';
-import { ArrowLeft, Folder, LucideIcon, RotateCcw, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight, Folder, LucideIcon, RotateCcw, Trash2 } from 'lucide-react-native';
 import { restoreItem, useItems } from '../hooks/useItems';
 import { useCollections } from '../hooks/useCollections';
 import {
@@ -41,6 +41,7 @@ interface TrashRowProps {
   now: number;
   onRestore: () => void;
   onDeleteForever: () => void;
+  onOpen?: () => void;
 }
 
 function TrashRow({
@@ -52,11 +53,19 @@ function TrashRow({
   now,
   onRestore,
   onDeleteForever,
+  onOpen,
 }: TrashRowProps) {
   const left = daysLeft(deletedAt, now);
   return (
     <View className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 mb-2.5" style={softShadow}>
-      <View className="flex-row items-center gap-3">
+      <TouchableOpacity
+        onPress={onOpen}
+        disabled={!onOpen}
+        activeOpacity={0.75}
+        accessibilityRole={onOpen ? 'button' : undefined}
+        accessibilityLabel={onOpen ? `View details for ${title}` : undefined}
+        className="flex-row items-center gap-3"
+      >
         <View className="p-2.5 rounded-xl" style={{ backgroundColor: `${color}15` }}>
           <Icon size={18} color={color} />
         </View>
@@ -74,8 +83,10 @@ function TrashRow({
           >
             {plural(left, 'day')} left
           </Text>
+          {onOpen ? <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold mt-1">Tap to view details</Text> : null}
         </View>
-      </View>
+        {onOpen ? <ChevronRight size={18} color="#94A3B8" /> : null}
+      </TouchableOpacity>
 
       <View className="flex-row gap-2.5 mt-3">
         <TouchableOpacity
@@ -113,6 +124,7 @@ function SectionTitle({ children }: { children: string }) {
 
 export default function TrashScreen() {
   const colors = usePalette();
+  const router = useRouter();
   const { items, trashedItems } = useItems();
   const { allCollections, trashedFolders } = useCollections();
   // Items deleted with a folder are part of its entry. If that folder's entry is
@@ -239,6 +251,7 @@ export default function TrashScreen() {
               title={item.title}
               deletedAt={item.deletedAt!}
               now={now}
+              onOpen={() => router.push(`/trash-item/${item.id}` as Href)}
               onRestore={() => restoreItem(item.id)}
               onDeleteForever={() =>
                 confirmDestructive(
