@@ -82,16 +82,6 @@ export function ItemFeedSelectionControls({
         >
           <View className="flex-row gap-1">
             <TouchableOpacity
-              onPress={onCancelSelection}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel selection"
-              className="flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 py-3 disabled:opacity-40"
-            >
-              <X size={15} color={iconColor} />
-              <Text className="text-slate-700 dark:text-slate-200 text-[11px] font-bold">Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
               onPress={() => onMoveVisibleChange(true)}
               disabled={busy || selectedCount === 0}
               accessibilityRole="button"
@@ -123,6 +113,16 @@ export function ItemFeedSelectionControls({
             >
               <Trash2 size={15} color="#EF4444" />
               <Text className="text-red-500 dark:text-red-400 text-[11px] font-bold">Delete</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={onCancelSelection}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel selection"
+              className="flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 py-3 disabled:opacity-40"
+            >
+              <X size={15} color={iconColor} />
+              <Text className="text-slate-700 dark:text-slate-200 text-[11px] font-bold">Cancel</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>
