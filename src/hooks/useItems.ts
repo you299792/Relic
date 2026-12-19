@@ -340,6 +340,57 @@ export function useItems() {
     []
   );
 
+  const deleteItems = useCallback(
+    (ids: ReadonlySet<string>) => {
+      const deletedAt = new Date().toISOString();
+      return mutate((all) => {
+        const canDelete = (item: RelicItem) => ids.has(item.id) && !isDeleted(item);
+        if (!all.some(canDelete)) return all;
+        return all.map((item) =>
+          canDelete(item) ? { ...item, deletedAt, deletedWith: null } : item
+        );
+      });
+    },
+    []
+  );
+
+  const setItemsHidden = useCallback(
+    (ids: ReadonlySet<string>, hidden: boolean) => {
+      const hiddenAt = hidden ? new Date().toISOString() : null;
+      return mutate((all) => {
+        const needsChange = (item: RelicItem) =>
+          ids.has(item.id) &&
+          !isDeleted(item) &&
+          isHidden(item) !== hidden;
+        if (!all.some(needsChange)) return all;
+        return all.map((item) =>
+          needsChange(item) ? { ...item, hiddenAt } : item
+        );
+      });
+    },
+    []
+  );
+
+  const updateItems = useCallback(
+    (
+      changesById: ReadonlyMap<
+        string,
+        Partial<Pick<RelicItem, 'collectionId' | 'hiddenAt' | 'deletedAt' | 'deletedWith'>>
+      >
+    ) =>
+      mutate((all) => {
+        let changed = false;
+        const updated = all.map((item) => {
+          const changes = changesById.get(item.id);
+          if (!changes) return item;
+          changed = true;
+          return { ...item, ...changes };
+        });
+        return changed ? updated : all;
+      }),
+    []
+  );
+
   const updateItem = useCallback(
     (
       id: string,
@@ -349,10 +400,12 @@ export function useItems() {
   );
 
   const moveItems = useCallback(
-    (ids: ReadonlySet<string>, collectionId: string) =>
+    (ids: ReadonlySet<string>, collectionId: string | null) =>
       mutate((all) => {
         const canMove = (item: RelicItem) =>
-          ids.has(item.id) && !isDeleted(item) && !isHidden(item);
+          ids.has(item.id) &&
+          !isDeleted(item) &&
+          item.collectionId !== collectionId;
         if (!all.some(canMove)) return all;
         return all.map((item) =>
           canMove(item) ? { ...item, collectionId } : item
@@ -367,6 +420,9 @@ export function useItems() {
     loading,
     addItem,
     updateItem,
+    deleteItems,
+    setItemsHidden,
+    updateItems,
     moveItems,
     deleteItem,
     checkDuplicate,
