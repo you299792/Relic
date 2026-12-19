@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, BackHandler, Keyboard, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, BackHandler, Keyboard, KeyboardAvoidingView, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -166,48 +166,53 @@ export default function GraphScreen() {
         </TouchableOpacity>
       </View>
 
-      {graph.nodes.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-10">
-          <Waypoints color={colors.outlineStrong} size={40} />
-          <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mt-3 mb-1">No relationships yet</Text>
-          <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">Link two items to see them here.</Text>
-        </View>
-      ) : (
-        <>
-          <GraphToolbar
-            query={query}
-            onChangeQuery={setQuery}
-            onSubmit={() => results[0] && pickResult(results[0])}
-            hidden={hidden}
-            counts={counts}
-            onToggle={toggleType}
-          />
-          {/* Gestures need this wrapper; only this screen uses them */}
-          <GestureHandlerRootView style={{ flex: 1 }}>
-            {/* Waits for the saved arrangement, so nodes don't jump after appearing */}
-            {savedPositions && (
-              <ZoomableGraph
-                graph={graph}
-                visible={visible}
-                saved={savedPositions}
-                onSavePositions={saveGraphPositions}
-                focus={focus}
-                selectedId={selectedId}
-                onSelect={selectByTap}
-                onShowDetails={(id) => router.push(withFrom(`/item/${id}`, '/graph'))}
-              />
-            )}
-            {visible.nodes.length === 0 && (
-              <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-10">
-                <Text className="text-slate-500 dark:text-slate-400 text-sm text-center">
-                  Everything is filtered out. Tap a type above to show it again.
-                </Text>
-              </View>
-            )}
-            {isSearching && <SearchResults results={results} onPick={pickResult} />}
-          </GestureHandlerRootView>
-        </>
-      )}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+      >
+        {graph.nodes.length === 0 ? (
+          <View className="flex-1 items-center justify-center px-10">
+            <Waypoints color={colors.outlineStrong} size={40} />
+            <Text className="text-slate-800 dark:text-slate-100 text-base font-bold mt-3 mb-1">No relationships yet</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs text-center">Link two items to see them here.</Text>
+          </View>
+        ) : (
+          <>
+            <GraphToolbar
+              query={query}
+              onChangeQuery={setQuery}
+              onSubmit={() => results[0] && pickResult(results[0])}
+              hidden={hidden}
+              counts={counts}
+              onToggle={toggleType}
+            />
+            {/* Gestures need this wrapper; only this screen uses them */}
+            <GestureHandlerRootView style={{ flex: 1 }}>
+              {/* Waits for the saved arrangement, so nodes don't jump after appearing */}
+              {savedPositions && (
+                <ZoomableGraph
+                  graph={graph}
+                  visible={visible}
+                  saved={savedPositions}
+                  onSavePositions={saveGraphPositions}
+                  focus={focus}
+                  selectedId={selectedId}
+                  onSelect={selectByTap}
+                  onShowDetails={(id) => router.push(withFrom(`/item/${id}`, '/graph'))}
+                />
+              )}
+              {visible.nodes.length === 0 && (
+                <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-10">
+                  <Text className="text-slate-500 dark:text-slate-400 text-sm text-center">
+                    Everything is filtered out. Tap a type above to show it again.
+                  </Text>
+                </View>
+              )}
+              {isSearching && <SearchResults results={results} onPick={pickResult} />}
+            </GestureHandlerRootView>
+          </>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

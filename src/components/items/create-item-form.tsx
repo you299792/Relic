@@ -182,7 +182,7 @@ export function CreateItemForm({ onSuccess, onCancel, collectionId, initialCateg
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       style={{ flex: 1 }}
     >
       <ScrollView

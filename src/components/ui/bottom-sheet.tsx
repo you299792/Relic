@@ -66,7 +66,10 @@ export function BottomSheet({
 
   return (
     <Modal transparent animationType="none" visible onRequestClose={onClose ?? (() => {})}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+        style={styles.container}
+      >
         <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]}>
           <Pressable
             style={styles.fill}

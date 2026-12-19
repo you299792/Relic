@@ -43,7 +43,7 @@ export function AuthShell({ title, subtitle, children, onBack, footer }: AuthShe
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       >
         <ScrollView
           className="flex-1"
