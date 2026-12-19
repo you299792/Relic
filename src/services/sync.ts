@@ -338,7 +338,11 @@ async function pushTags(uid: string, items: ItemRow[]) {
 async function pushDiff(uid: string, diff: StateDiff, deletedFilePaths: string[] = []) {
   for (const part of chunks(parentsFirst(diff.collections.upserts))) {
     check(
-      (await supabase.from('collections').upsert(part.map((r) => ({ ...r, user_id: uid })), { onConflict: 'id' }))
+      (
+        await supabase
+          .from('collections')
+          .upsert(part.map((r) => ({ ...r, user_id: uid })), { onConflict: 'user_id,id' })
+      )
         .error
     );
   }
